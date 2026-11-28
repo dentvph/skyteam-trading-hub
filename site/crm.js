@@ -239,6 +239,54 @@
     finally { done(); }
   });
 
+  // ---------- Import contacts from CSV (owner) ----------
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    text = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(v => v.trim()));
+  }
+  const HEAD = { name: /^(full ?)?name$/, email: /e-?mail/, phone: /phone|mobile|number/, country: /country/, city: /city|town/,
+    created_at: /created|date|submitted|received|time/, source: /source/, notes: /note/, email_opt_in: /email.?opt/, sms_opt_in: /sms.?opt/ };
+  $('#import-file').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const box = $('#import-box'); box.hidden = false; box.replaceChildren();
+    const table = parseCsv(await file.text());
+    if (table.length < 2) { box.append(el('p', { className: 'msg error', textContent: 'That file has no rows.' })); return; }
+    const head = table[0].map(h => h.trim().toLowerCase());
+    const map = {};
+    for (const [k, re] of Object.entries(HEAD)) { const i = head.findIndex((h, j) => re.test(h) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i; }
+    if (map.email == null || map.name == null) { box.append(el('p', { className: 'msg error', textContent: 'The file needs a "name" and an "email" column.' })); return; }
+    const rows = table.slice(1).map(r => Object.fromEntries(Object.entries(map).map(([k, i]) => [k, (r[i] || '').trim()])));
+    const msg = el('div', { className: 'msg', role: 'alert' });
+    const go = el('button', { className: 'btn small ok', textContent: `Import ${rows.length} contact${rows.length === 1 ? '' : 's'}` });
+    const cancel = el('button', { className: 'btn small ghost', textContent: 'Cancel' });
+    cancel.addEventListener('click', () => { box.hidden = true; });
+    go.addEventListener('click', async () => {
+      const done = busy(go, 'Importing…');
+      try {
+        const r = await api('/api/crm/leads/import', { method: 'POST', body: { rows, source: 'old-site' } });
+        done(); go.remove(); cancel.textContent = 'Close';
+        say(msg, `Added ${r.added}. Skipped ${r.skipped.length} already in Contacts${r.errors.length ? `. ${r.errors.length} row(s) couldn't be read: ${r.errors.slice(0, 5).join('; ')}` : ''}.`, r.errors.length ? 'error' : 'ok');
+        loadLeads();
+      } catch (err) { done(); say(msg, err.message); }
+    });
+    box.append(el('h3', { textContent: `Import ${file.name}` }),
+      el('p', { className: 'dim', textContent: `${rows.length} rows found. Columns used: ${Object.keys(map).join(', ')}. Anyone already in Contacts with the same email is skipped, so nobody is added twice.` }),
+      el('div', { className: 'import-preview' }, ...rows.slice(0, 5).map(r => el('small', { textContent: `${r.name} · ${r.email}${r.city ? ' · ' + r.city : ''}` })),
+        rows.length > 5 ? el('small', { textContent: `…and ${rows.length - 5} more` }) : null),
+      el('div', { className: 'review-actions' }, go, cancel), msg);
+  });
+
   // ---------- Team ----------
   $('#team-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -270,6 +318,7 @@
       $('#team-tab').hidden = !isOwner();
       $('#hub-tab').hidden = !canEdit();
       $('#export').hidden = !isOwner();
+      $('#import-btn').hidden = !isOwner();
       $('#add-member-toggle').hidden = !canEdit();
       showTab('leads');
       api('/api/crm/members?status=pending').then(r => { const n = r.members.length + (r.reviews || []).length; $('#pending-badge').textContent = n ? `(${n})` : ''; }).catch(() => {});
