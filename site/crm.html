@@ -44,6 +44,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="leads">Contacts</button>
       <button role="tab" aria-selected="false" data-tab="members">Member requests <span id="pending-badge"></span></button>
+      <button role="tab" aria-selected="false" data-tab="hub" id="hub-tab" hidden>Member Hub</button>
       <button role="tab" aria-selected="false" data-tab="team" id="team-tab" hidden>Team access</button>
     </div>
 
@@ -83,6 +84,17 @@
         <button class="btn">Add member</button>
       </form>
       <table class="table"><thead><tr><th>Member</th><th>VT UID</th><th>Status</th><th>Requested</th><th></th></tr></thead><tbody id="member-rows"></tbody></table>
+    </section>
+
+    <section data-panel="hub" hidden>
+      <form id="live-form" class="card live-settings">
+        <h3>🎥 Live trading room</h3>
+        <p class="dim">Shown only to signed-in, approved members (Member Hub → Live trading room). Paste the Zoom invite link; tracking extras are removed automatically. Leave it empty to hide the room.</p>
+        <label>Zoom meeting link<input name="zoomUrl" type="url" placeholder="https://us06web.zoom.us/j/…?pwd=…" maxlength="500"></label>
+        <label>Schedule note (optional)<input name="note" maxlength="300" placeholder="e.g. Mon–Fri, 8:00 PM Toronto time · London open review"></label>
+        <div class="toolbar" style="margin:0"><button class="btn" type="submit" id="live-save">Save</button><small class="dim" id="live-updated"></small></div>
+        <div class="msg" id="live-msg" role="alert"></div>
+      </form>
     </section>
 
     <section data-panel="team" hidden>

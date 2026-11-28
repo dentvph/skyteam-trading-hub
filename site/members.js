@@ -77,8 +77,24 @@
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
     if (name === 'journal') loadJournal();
     if (name === 'beta') checkTerminal();
+    if (name === 'live') loadLive();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  // ---------- Live trading room (link comes from the server, members only) ----------
+  async function loadLive() {
+    const body = $('#live-body'), quick = $('#live-quick');
+    try {
+      const { zoomUrl, note } = await api('/api/members/live');
+      if (note) $('#live-note').textContent = note;
+      if (!zoomUrl) { body.innerHTML = '<p class="dim">The live room link will appear here when the team posts it.</p>'; quick.hidden = true; return; }
+      body.replaceChildren();
+      const a = document.createElement('a');
+      a.className = 'btn live-join'; a.href = zoomUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Join the live room on Zoom ↗';
+      body.append(a);
+      quick.href = zoomUrl; quick.target = '_blank'; quick.rel = 'noopener noreferrer'; quick.hidden = false;
+    } catch { body.innerHTML = '<p class="dim">Couldn\'t load the live room link. Refresh the page to try again.</p>'; }
+  }
 
   // ---------- Premium Beta ----------
   const OFFLINE_TEXT = 'Offline right now. The Smart Terminal runs on Dennis\'s PC during the beta; when that PC, MT5 or the terminal is off or restarting, it can\'t be reached. Try again later (it is usually on during the trading week).';
@@ -278,7 +294,7 @@
       if (member.beta && !member.terminalReady) say($('#beta-msg'), 'The Smart Terminal is being switched on. The button will work as soon as it is live.', 'info');
       $('#login-view').hidden = true; $('#hub-view').hidden = false; $('#logout').hidden = false;
       resetForm($('#pretrade-form')); resetForm($('#review-form'));
-      showTab('lessons');
+      showTab('lessons'); loadLive();
     } catch (err) {
       $('#hub-view').hidden = true; $('#logout').hidden = true; $('#login-view').hidden = false;
       showLoginPanel(new URLSearchParams(location.search).get('view') === 'request' ? 'request' : 'signin');
