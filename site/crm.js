@@ -48,7 +48,7 @@
   function showTab(name) {
     $$('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
-    ({ leads: loadLeads, members: loadMembers, team: loadTeam })[name]();
+    ({ leads: loadLeads, members: loadMembers, team: loadTeam, hub: loadLive })[name]();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -220,6 +220,25 @@
       el('div', { className: 'approve-row' }, uid, go), msg);
   }
 
+  // ---------- Member Hub settings: live trading room ----------
+  async function loadLive() {
+    const f = $('#live-form');
+    try {
+      const s = await api('/api/crm/live');
+      f.zoomUrl.value = s.zoomUrl; f.note.value = s.note;
+      $('#live-updated').textContent = s.updatedAt ? `Last saved ${when(s.updatedAt)} by ${s.updatedBy}` : 'Not set yet';
+    } catch (err) { say($('#live-msg'), err.message); }
+  }
+  $('#live-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, done = busy($('#live-save'), 'Saving…');
+    try {
+      const r = await api('/api/crm/live', { method: 'PUT', body: { zoomUrl: f.zoomUrl.value, note: f.note.value } });
+      f.zoomUrl.value = r.zoomUrl; say($('#live-msg'), r.zoomUrl ? 'Saved. Members see the Join button now.' : 'Saved. The live room is hidden.', 'ok'); loadLive();
+    } catch (err) { say($('#live-msg'), err.message); }
+    finally { done(); }
+  });
+
   // ---------- Team ----------
   $('#team-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -249,6 +268,7 @@
       $('#login-view').hidden = true; $('#app-view').hidden = false; $('#logout').hidden = false;
       $('#who').textContent = `${user.email} · ${user.role}`;
       $('#team-tab').hidden = !isOwner();
+      $('#hub-tab').hidden = !canEdit();
       $('#export').hidden = !isOwner();
       $('#add-member-toggle').hidden = !canEdit();
       showTab('leads');

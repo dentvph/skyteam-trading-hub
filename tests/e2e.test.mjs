@@ -311,3 +311,25 @@ test('practice trades from the terminal land in the journal once, signed, as PRA
   const e = (await m('/api/members/journal')).data.entries.find(x => x.session === 'Practice account');
   assert.ok(e); assert.equal(e.data.currency, 'PRACTICE'); assert.equal(e.data.net, 45.4); assert.equal(e.data.source, 'practice');
 });
+
+test('live trading room: team sets the Zoom link, only signed-in members see it', async () => {
+  const owner = await ownerSession();
+  assert.equal((await owner('/api/crm/live', { method: 'PUT', body: { zoomUrl: 'https://evil.example.com/j/1' } })).status, 400);
+  const raw = 'https://us06web.zoom.us/j/1234567890?pwd=abcDEF.1&fbclid=IwY2xjaw#success';
+  const saved = await owner('/api/crm/live', { method: 'PUT', body: { zoomUrl: raw, note: 'Mon-Fri 8 PM Toronto' } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.zoomUrl, 'https://us06web.zoom.us/j/1234567890?pwd=abcDEF.1', 'tracking removed, passcode kept');
+
+  assert.equal((await client()('/api/members/live')).status, 401, 'anonymous visitors never get the link');
+  const page = await client()('/members');
+  assert.ok(!String(page.data).includes('1234567890'), 'the link is not in the public page');
+
+  const email = `live-${run}@example.com`;
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Live Member', email, uid: `LIVE${run}` } })).status, 200);
+  const member = client(); await signIn(member, 'member', email);
+  const live = await member('/api/members/live');
+  assert.equal(live.status, 200);
+  assert.equal(live.data.zoomUrl, 'https://us06web.zoom.us/j/1234567890?pwd=abcDEF.1');
+  assert.equal(live.data.note, 'Mon-Fri 8 PM Toronto');
+  assert.equal((await member('/api/crm/live')).status, 401, 'members cannot read or change the settings');
+});

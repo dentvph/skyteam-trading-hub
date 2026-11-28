@@ -193,3 +193,15 @@ td .pill.approved{margin-left:6px}
 .approve-row{display:flex;gap:8px;align-items:center}
 .approve-row input{max-width:220px}
 .approve-wrap{border:1px solid #2f8f6f;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+/* Member Hub: live trading room */
+.live-quick{display:flex;align-items:center;gap:14px;margin:6px 0 22px;padding:14px 18px;border:1px solid #2f8f6f;border-radius:14px;background:linear-gradient(90deg,rgba(38,166,154,.16),rgba(38,166,154,.04));color:inherit;text-decoration:none}
+.live-quick:hover{border-color:#43c29f}
+.live-quick b{display:block}.live-quick small{color:var(--muted)}
+.live-quick .live-go{margin-left:auto;font-weight:600;color:#5fe0b5;white-space:nowrap}
+.live-dot{width:10px;height:10px;border-radius:50%;background:#ef5350;box-shadow:0 0 0 0 rgba(239,83,80,.6);animation:livepulse 1.8s infinite}
+@keyframes livepulse{70%{box-shadow:0 0 0 10px rgba(239,83,80,0)}100%{box-shadow:0 0 0 0 rgba(239,83,80,0)}}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
+.live-join{display:inline-block;margin:6px 0 14px}
+.live-rules{color:var(--muted);font-size:.92em;padding-left:18px}
+.live-settings label{display:block;margin:10px 0}
+.live-settings input{width:100%}
