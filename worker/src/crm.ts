@@ -121,6 +121,49 @@ export async function exportLeads(env: Env, request: Request): Promise<Response>
   });
 }
 
+/** Owner-only import of contacts from another system (e.g. the old site). Matches by email: an email
+ *  that is already a contact is skipped, so running the same file twice adds nobody twice. */
+export async function importLeads(env: Env, request: Request): Promise<Response> {
+  const user = await requireTeam(env, request, ["owner"]);
+  const body = await readJson(request, 1_500_000);
+  const rows = Array.isArray(body.rows) ? body.rows : null;
+  if (!rows || !rows.length) throw new HttpError(400, "No rows to import.");
+  if (rows.length > 2000) throw new HttpError(400, "Import at most 2,000 contacts at a time.");
+  const label = text(body.source, "Source", 60) || "import";
+  const existing = new Set(
+    (await env.DB.prepare("SELECT lower(email) AS e FROM leads").all<{ e: string }>()).results.map((r) => r.e),
+  );
+  const now = nowIso();
+  const added: string[] = [], skipped: string[] = [], errors: string[] = [];
+  const stmts: D1PreparedStatement[] = [];
+  rows.forEach((raw: Record<string, unknown>, i: number) => {
+    const line = `Row ${i + 1}`;
+    try {
+      const r = raw && typeof raw === "object" ? raw : {};
+      const address = email(r.email);
+      const key = address.toLowerCase();
+      if (existing.has(key)) { skipped.push(address); return; }
+      const name = str(r.name, "Name", { min: 1, max: 120, required: true });
+      let created = typeof r.created_at === "string" && r.created_at.trim() ? new Date(r.created_at.trim()) : new Date(now);
+      if (isNaN(created.getTime())) created = new Date(now);
+      const yes = (v: unknown) => v === true || /^(1|yes|true|y)$/i.test(String(v ?? "").trim());
+      const source = text(r.source, "Source", 80);
+      stmts.push(env.DB.prepare(
+        `INSERT INTO leads (request_id, name, email, phone, country, city, consent_version, consent_at, email_opt_in, sms_opt_in,
+                            source, status, notes, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'imported', ?7, ?8, ?9, ?10, 'new', ?11, ?7, ?12)`,
+      ).bind(`import-${crypto.randomUUID()}`, name, address, text(r.phone, "Phone", 40), text(r.country, "Country", 80) || "Unknown",
+        text(r.city, "City", 80) || null, created.toISOString(), yes(r.email_opt_in) ? 1 : 0, yes(r.sms_opt_in) ? 1 : 0,
+        `${label}${source ? `:${source}` : ""}`.slice(0, 120), `${text(r.notes, "Notes", 2000)} [Imported by ${user.email}]`.trim(), now));
+      existing.add(key); added.push(address);
+    } catch (err) {
+      errors.push(`${line}: ${err instanceof HttpError ? err.message : "could not read this row"}`);
+    }
+  });
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  return json({ added: added.length, skipped, errors });
+}
+
 // ---- Members (UID review + approvals) ----
 
 export async function listMembers(env: Env, request: Request): Promise<Response> {

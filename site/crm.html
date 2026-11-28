@@ -49,6 +49,7 @@
     </div>
 
     <section data-panel="leads">
+      <div id="import-box" class="card import-box" hidden></div>
       <div class="toolbar">
         <div class="seg" id="lead-kind" role="group" aria-label="Show">
           <button type="button" data-kind="" aria-pressed="true">All</button>
@@ -58,6 +59,7 @@
         <input type="search" id="lead-q" placeholder="Search name, email, phone, country or city">
         <select id="lead-status"><option value="">All stages</option><option value="new">New</option><option value="contacted">Contacted</option><option value="registered">Registered</option><option value="joined">Joined</option><option value="archived">Archived</option></select>
         <a class="btn small ghost" id="export" hidden>Export CSV</a>
+        <label class="btn small ghost" id="import-btn" hidden title="Add contacts from a CSV file. People already in Contacts (same email) are skipped.">Import CSV<input type="file" id="import-file" accept=".csv,text/csv" hidden></label>
       </div>
       <div class="stats" id="lead-stats"></div>
       <table class="table"><thead><tr><th>Contact</th><th>Location</th><th>Opt-ins</th><th>Stage</th><th>Received</th></tr></thead><tbody id="lead-rows"></tbody></table>

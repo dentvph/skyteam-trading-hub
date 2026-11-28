@@ -205,3 +205,7 @@ td .pill.approved{margin-left:6px}
 .live-rules{color:var(--muted);font-size:.92em;padding-left:18px}
 .live-settings label{display:block;margin:10px 0}
 .live-settings input{width:100%}
+.import-box{margin-bottom:16px}
+.import-box h3{margin:0 0 4px}
+.import-preview{display:grid;gap:2px;margin:8px 0 12px;color:var(--muted)}
+#import-btn{cursor:pointer}

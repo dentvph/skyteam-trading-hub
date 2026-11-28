@@ -333,3 +333,22 @@ test('live trading room: team sets the Zoom link, only signed-in members see it'
   assert.equal(live.data.note, 'Mon-Fri 8 PM Toronto');
   assert.equal((await member('/api/crm/live')).status, 401, 'members cannot read or change the settings');
 });
+
+test('owner can import contacts from a CSV; same email is never added twice', async () => {
+  const owner = await ownerSession();
+  const rows = [
+    { name: 'Import One', email: `imp1-${run}@example.com`, phone: '4165550000', country: 'Canada', city: 'Toronto', created_at: '2026-11-08T17:02:00Z', source: 'video-registration' },
+    { name: 'Import Two', email: `IMP2-${run}@example.com`, phone: '', country: 'Canada', city: '' },
+    { name: 'Import Two again', email: `imp2-${run}@example.com` },
+    { name: 'Bad', email: 'not-an-email' },
+  ];
+  const first = await owner('/api/crm/leads/import', { method: 'POST', body: { rows, source: 'old-site' } });
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  assert.equal(first.data.added, 2); assert.equal(first.data.skipped.length, 1); assert.equal(first.data.errors.length, 1);
+  const again = await owner('/api/crm/leads/import', { method: 'POST', body: { rows, source: 'old-site' } });
+  assert.equal(again.data.added, 0, 'running the same file twice adds nobody');
+  const found = (await owner(`/api/crm/leads?q=imp1-${run}`)).data.leads[0];
+  assert.equal(found.source, 'old-site:video-registration'); assert.equal(found.created_at, '2026-11-08T17:02:00.000Z');
+  const jong = client(); await signIn(jong, 'team', 'jong@skyteamtradinghub.com');
+  assert.equal((await jong('/api/crm/leads/import', { method: 'POST', body: { rows } })).status, 403, 'managers cannot import');
+});

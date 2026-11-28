@@ -37,6 +37,7 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/crm/logout", (env, req) => crm.teamLogout(env, req)],
   ["GET", "/api/crm/me", (env, req) => crm.teamMe(env, req)],
   ["GET", "/api/crm/leads", (env, req) => crm.listLeads(env, req)],
+  ["POST", "/api/crm/leads/import", (env, req) => crm.importLeads(env, req)],
   ["GET", "/api/crm/leads.csv", (env, req) => crm.exportLeads(env, req)],
   ["PATCH", "/api/crm/leads/:id", (env, req, _c, id) => crm.updateLead(env, req, id)],
   ["DELETE", "/api/crm/leads/:id", (env, req, _c, id) => crm.deleteLead(env, req, id)],
