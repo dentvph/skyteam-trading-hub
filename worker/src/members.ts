@@ -1,3 +1,4 @@
+import { notices } from "./email";
 import { createSession, endSession, requireMember, sessionSubject, startChallenge, verifyChallenge } from "./auth";
 import { betaStatus } from "./beta";
 import { Env, HttpError, clientIp, email, json, nowIso, rateLimit, readJson, str, text } from "./util";
@@ -52,11 +53,13 @@ export async function accessRequest(env: Env, request: Request): Promise<Respons
          email_opt_in, sms_opt_in, source, notes, created_at, updated_at)
        VALUES (?1, ?2, ?3, '', '', NULL, 'member-request', ?4, 0, 0, 'Member access request (needs review)', ?5, ?4, ?4)`,
     ).bind(`member-req-${crypto.randomUUID()}`, name, address, now, note).run();
+    await notices.newRequest(env, request, { name, email: address, uid, review: true });
     return json(received);
   }
   await env.DB.prepare(
     "INSERT INTO members (name, email, vt_uid, status, consent_at, created_at) VALUES (?1, ?2, ?3, 'pending', ?4, ?4)",
   ).bind(name, address, uid, nowIso()).run();
+  await notices.newRequest(env, request, { name, email: address, uid, review: false });
   return json(received);
 }
 
@@ -90,7 +93,7 @@ export async function memberMe(env: Env, request: Request): Promise<Response> {
 
 const PRETRADE_FIELDS = ["setup", "invalidation", "position", "lossEstimate", "pause"] as const;
 const REVIEW_FIELDS = ["plan", "actual", "rule", "feeling", "lesson"] as const;
-const CHECKS = ["context", "calendar", "invalidation", "terms"] as const;
+const CHECKS = ["context", "calendar", "invalidation", "terms", "news", "confirm"] as const;
 /** Account currencies for the daily P&L calendar (amounts are never converted or mixed). */
 export const CURRENCIES = ["USD", "CAD", "EUR", "GBP", "AUD", "PHP", "JPY", "CHF", "NZD", "SGD"] as const;
 

@@ -144,7 +144,7 @@
       const values = Object.fromEntries(new FormData(form));
       const body = { kind, entryDate: values.entryDate, instrument: values.instrument, session: values.session };
       for (const [k, v] of Object.entries(values)) if (!k.startsWith('check-') && !(k in body)) body[k] = v;
-      if (kind === 'pretrade') body.checks = Object.fromEntries(['context', 'calendar', 'invalidation', 'terms'].map(c => [c, form.querySelector(`[name=check-${c}]`).checked]));
+      if (kind === 'pretrade') body.checks = Object.fromEntries(['context', 'calendar', 'news', 'confirm', 'invalidation', 'terms'].map(c => [c, form.querySelector(`[name=check-${c}]`).checked]));
       const done = busy(form.querySelector('button:not([type=button])'), 'Saving…');
       try {
         const editId = form.dataset.editId;

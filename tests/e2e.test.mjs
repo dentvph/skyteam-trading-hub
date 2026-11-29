@@ -116,13 +116,14 @@ test('member journey: request → approve in CRM → sign in → journal → rev
   const meMember = await visitor('/api/members/me');
   assert.equal(meMember.data.member.email, memberEmail);
 
-  const entry = { kind: 'pretrade', entryDate: '2026-11-16', instrument: 'XAUUSD', session: 'NY', setup: 'Retest of 4H zone', invalidation: 'Close below zone', position: '0.01 lot', lossEstimate: '$10 CAD', pause: 'After 2 losses', checks: { context: true, calendar: true, invalidation: true, terms: false } };
+  const entry = { kind: 'pretrade', entryDate: '2026-11-16', instrument: 'XAUUSD', session: 'NY', setup: 'Retest of 4H zone', invalidation: 'Close below zone', position: '0.01 lot', lossEstimate: '$10 CAD', pause: 'After 2 losses', checks: { context: true, calendar: true, invalidation: true, terms: false, news: true, confirm: true } };
   const saved = await visitor('/api/members/journal', { method: 'POST', body: entry });
   assert.equal(saved.status, 200);
   assert.equal((await visitor(`/api/members/journal/${saved.data.id}`, { method: 'PUT', body: { ...entry, setup: 'Edited' } })).status, 200);
   const list = await visitor('/api/members/journal');
   assert.equal(list.data.entries[0].data.setup, 'Edited');
   assert.equal(list.data.entries[0].data.checks.terms, false);
+  assert.equal(list.data.entries[0].data.checks.news, true); assert.equal(list.data.entries[0].data.checks.confirm, true);
   // Another member can't touch this entry; CRM can't read journals.
   assert.equal((await stranger(`/api/members/journal/${saved.data.id}`, { method: 'DELETE' })).status, 401);
   assert.equal((await owner('/api/members/journal')).status, 401);

@@ -1,3 +1,4 @@
+import { notices } from "./email";
 import { requireMember, requireTeam } from "./auth";
 import { Env, HttpError, b64url, hmac, json, nowIso, randomToken, rateLimit, readJson, safeEqual } from "./util";
 
@@ -116,7 +117,7 @@ export async function setBeta(env: Env, request: Request, id: number): Promise<R
   const user = await requireTeam(env, request, ["owner"]);
   const body = await readJson(request);
   const on = body.on === true;
-  const member = await env.DB.prepare("SELECT status, beta FROM members WHERE id = ?1").bind(id).first<{ status: string; beta: number }>();
+  const member = await env.DB.prepare("SELECT name, email, status, beta FROM members WHERE id = ?1").bind(id).first<{ name: string; email: string; status: string; beta: number }>();
   if (!member) throw new HttpError(404, "Member not found.");
   if (on) {
     if (member.status !== "approved") throw new HttpError(400, "Approve the member first.");
@@ -127,7 +128,8 @@ export async function setBeta(env: Env, request: Request, id: number): Promise<R
   }
   await env.DB.prepare("UPDATE members SET beta = ?1, beta_at = ?2, beta_by = ?3 WHERE id = ?4")
     .bind(on ? 1 : 0, nowIso(), user.email, id).run();
-  return json({ ok: true, ...(await betaCount(env)) });
+  const emailed = on && !member.beta ? await notices.beta(env, request, member) : false;
+  return json({ ok: true, emailed, ...(await betaCount(env)) });
 }
 
 export async function betaCount(env: Env) {
