@@ -1,3 +1,4 @@
+import { notices } from "./email";
 import { betaCount } from "./beta";
 import { createSession, endSession, requireTeam, startChallenge, teamRole, verifyChallenge } from "./auth";
 import { Env, HttpError, clientIp, email, json, managerEmails, nowIso, ownerEmails, rateLimit, readJson, str, text } from "./util";
@@ -194,6 +195,7 @@ export async function reviewMember(env: Env, request: Request, id: number): Prom
   const status = map[String(body.action)];
   if (!status) throw new HttpError(400, "Unknown action.");
   const note = text(body.note, "Note", 1000);
+  const before = await env.DB.prepare("SELECT name, email, status FROM members WHERE id = ?1").bind(id).first<{ name: string; email: string; status: string }>();
   const res = await env.DB.prepare(
     // Leaving "approved" also frees the member's Premium Beta seat.
     "UPDATE members SET status = ?1, admin_note = ?2, reviewed_at = ?3, reviewed_by = ?4, beta = CASE WHEN ?1 = 'approved' THEN beta ELSE 0 END WHERE id = ?5",
@@ -203,7 +205,8 @@ export async function reviewMember(env: Env, request: Request, id: number): Prom
     // End any open member sessions straight away.
     await env.DB.prepare("DELETE FROM sessions WHERE kind = 'member' AND subject = ?1").bind(String(id)).run();
   }
-  return json({ ok: true });
+  const emailed = status === "approved" && before && before.status !== "approved" ? await notices.approved(env, request, before) : false;
+  return json({ ok: true, emailed });
 }
 
 /** Add an already-verified member directly (e.g. moving members over from the old site). */
@@ -222,7 +225,7 @@ export async function addMember(env: Env, request: Request): Promise<Response> {
   } catch {
     throw new HttpError(409, "That email or UID is already on file. Find it in the list and approve it there.");
   }
-  return json({ ok: true });
+  return json({ ok: true, emailed: await notices.approved(env, request, { name, email: address }) });
 }
 
 /** Approve a member access request that was filed for review (email or UID clashed with another member).
@@ -252,7 +255,7 @@ export async function approveLead(env: Env, request: Request, id: number): Promi
     env.DB.prepare("UPDATE leads SET status = 'joined', notes = ?1, updated_at = ?2 WHERE id = ?3")
       .bind(`${lead.notes || ""} [Approved as member with UID ${uid} by ${user.email}]`.trim(), now, id),
   ]);
-  return json({ ok: true });
+  return json({ ok: true, emailed: await notices.approved(env, request, { name: lead.name, email: address }) });
 }
 
 // ---- Team access (owner only) ----

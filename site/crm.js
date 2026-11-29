@@ -129,7 +129,7 @@
     e.preventDefault();
     const form = e.target, msg = form.querySelector('.msg');
     const done = busy(form.querySelector('button'), 'Adding…');
-    try { await api('/api/crm/members', { method: 'POST', body: Object.fromEntries(new FormData(form)) }); form.reset(); say(msg, 'Member added and approved.', 'ok'); loadMembers(); }
+    try { const r = await api('/api/crm/members', { method: 'POST', body: Object.fromEntries(new FormData(form)) }); form.reset(); say(msg, r.emailed ? 'Member added and approved. Welcome email sent.' : 'Member added and approved.', 'ok'); loadMembers(); }
     catch (err) { say(msg, err.message); } finally { done(); }
   });
   async function loadMembers() {
