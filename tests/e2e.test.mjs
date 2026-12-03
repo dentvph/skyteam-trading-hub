@@ -399,6 +399,10 @@ test('session plans: owner-only webhook key, TradingView posts, only members rea
   assert.ok(got.data.plans.some(p => p.kind === 'note'));
   assert.ok(got.data.triggers.some(t => t.text === `BUY READY ${run}`));
   assert.equal((await member('/api/crm/plans/webhook')).status, 401, 'members cannot see the webhook key');
+  const manual = await owner('/api/crm/plans', { method: 'POST', body: { kind: 'london', symbol: 'NAS100', side: '', price: 21450, text: `Manual London ${run}`, levels: [{ label: 'Sweep', price: 21520, role: 'trigger' }, { label: 'TP1', price: 21380, role: 'tp' }] } });
+  assert.equal(manual.status, 200, JSON.stringify(manual.data));
+  assert.equal((await member('/api/crm/plans', { method: 'POST', body: { kind: 'ny', text: 'x' } })).status, 401, 'members cannot post plans');
+  assert.ok((await member('/api/members/plans')).data.plans.some(p => p.text === `Manual London ${run}` && p.levels.length === 2));
 
   const rotated = await owner('/api/crm/plans/webhook', { method: 'POST' });
   assert.equal(rotated.status, 200);

@@ -74,7 +74,10 @@ export async function receive(env: Env, request: Request): Promise<Response> {
   if (!key || !given || !safeEqual(given, key)) throw new HttpError(401, "Wrong or missing webhook key.");
   const raw = await request.text();
   if (raw.length > 16_000) throw new HttpError(413, "That alert is too large.");
-  const p = parsePlan(raw);
+  return store(env, parsePlan(raw));
+}
+
+async function store(env: Env, p: ReturnType<typeof parsePlan>): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO session_plans (kind, symbol, side, grade, body, price, levels, created_at)
                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`)
@@ -117,4 +120,14 @@ export async function rotateWebhook(env: Env, request: Request): Promise<Respons
   const user = await requireTeam(env, request, ["owner"]);
   const key = await rotate(env, user.email);
   return json({ url: `${new URL(request.url).origin}/api/plans/webhook?key=${key}` });
+}
+
+/** POST /api/crm/plans — owner or manager posts a plan by hand (same format as the webhook). */
+export async function postPlan(env: Env, request: Request): Promise<Response> {
+  await requireTeam(env, request, ["owner", "manager"]);
+  const raw = await request.text();
+  if (raw.length > 16_000) throw new HttpError(413, "That plan is too large.");
+  const p = parsePlan(raw);
+  if (p.kind === "note" && !raw.trim().startsWith("{")) throw new HttpError(400, "Send the plan as JSON.");
+  return store(env, p);
 }

@@ -28,6 +28,7 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/plans/webhook", (env, req) => plans.receive(env, req)],
   ["GET", "/api/crm/plans/webhook", (env, req) => plans.getWebhook(env, req)],
   ["POST", "/api/crm/plans/webhook", (env, req) => plans.rotateWebhook(env, req)],
+  ["POST", "/api/crm/plans", (env, req) => plans.postPlan(env, req)],
   ["GET", "/api/members/coaches", (env, req) => coaches.memberCoaches(env, req)],
   ["GET", "/api/members/feed", (env, req) => coaches.memberFeed(env, req)],
   ["POST", "/api/members/posts/:id/like", (env, req, _c, id) => coaches.toggleLike(env, req, id)],

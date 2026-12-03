@@ -167,3 +167,9 @@ html body .market-page>p{color:#4d5d74!important}
 .upload-preview figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
 .upload-preview img,.upload-preview video{width:140px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 @media(max-width:700px){#trend-pick{grid-template-columns:repeat(3,minmax(0,1fr))}.coach-cover{height:110px}.coach-info{flex-direction:column;align-items:flex-start}.coach-info h2{margin-top:6px}.coach-toolbar label{min-width:0;width:100%}}
+
+/* CRM: post a session plan */
+.plan-level{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.plan-level input,.plan-level select{min-height:40px!important;padding:8px 10px!important;font-size:14px!important;margin:0}
+#plan-preview .plan-map{margin:12px 0}
+@media(max-width:700px){.plan-level{grid-template-columns:1fr 1fr}}

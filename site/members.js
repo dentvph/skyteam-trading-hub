@@ -91,30 +91,7 @@
   const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-  const COLORS = { price: '#1f6feb', pool: '#7c8aa0', taken: '#b8c2d1', 'poi-top': '#0f9d76', 'poi-bottom': '#0f9d76', trigger: '#c98a00', entry: '#0f1b2d', sl: '#d64545', tp: '#0f9d76' };
-  function levelMap(plan) {
-    const levels = (plan.levels || []).slice();
-    if (plan.price) levels.push({ label: 'Price', price: plan.price, role: 'price' });
-    if (levels.length < 2) return null;
-    const NS = 'http://www.w3.org/2000/svg', W = Math.max(320, Math.min(640, ($('#plans-body').clientWidth || 640) - 34)), H = W < 500 ? 300 : 280, L = 12, R = W < 500 ? 165 : 220, T = 16, B = 16;
-    const prices = levels.map(l => l.price), lo = Math.min(...prices), hi = Math.max(...prices), pad = (hi - lo || hi * 0.001) * 0.08;
-    const y = p => T + (hi + pad - p) / (hi - lo + 2 * pad) * (H - T - B);
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'plan-map'); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `${TITLES[plan.kind] || 'Plan'} levels`);
-    const add = (name, attrs, text) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
-    const top = levels.find(l => l.role === 'poi-top'), bot = levels.find(l => l.role === 'poi-bottom');
-    if (top && bot) add('rect', { x: L, y: y(Math.max(top.price, bot.price)), width: W - L - R, height: Math.max(2, Math.abs(y(top.price) - y(bot.price))), fill: plan.side === 'sell' ? 'rgba(214,69,69,.10)' : 'rgba(15,157,118,.12)' });
-    levels.sort((a, b) => b.price - a.price);
-    let lastY = -99;
-    for (const l of levels) {
-      const ly = y(l.price), c = COLORS[l.role] || '#8a94a6';
-      add('line', { x1: L, x2: W - R + 8, y1: ly, y2: ly, stroke: c, 'stroke-width': l.role === 'price' ? 2 : 1.25, 'stroke-dasharray': ['pool', 'taken'].includes(l.role) ? '5 4' : '' });
-      const ty = Math.max(ly + 4, lastY + 13); lastY = ty;
-      add('text', { x: W - R + 14, y: Math.min(ty, H - 4), fill: c, 'font-size': W < 500 ? 13 : 12 }, `${l.label || l.role} ${fmt(l.price)}${l.role === 'taken' ? ' (taken)' : ''}`);
-    }
-    return svg;
-  }
+  const levelMap = plan => SkyFeed.levelMap(plan, ($('#plans-body').clientWidth || 640) - 34, TITLES[plan.kind] || 'Plan');
 
   function planCard(plan) {
     const card = el('article', `plan-card plan-${plan.kind}`);

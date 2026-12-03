@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/hub.css">
 <link rel="stylesheet" href="/hub-light.css">
+<script src="/feed.js" defer></script>
 <script src="/crm.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
@@ -97,6 +98,28 @@
         <label>Schedule note (optional)<input name="note" maxlength="300" placeholder="e.g. Mon–Fri, 8:00 PM Toronto time · London open review"></label>
         <div class="toolbar" style="margin:0"><button class="btn" type="submit" id="live-save">Save</button><small class="dim" id="live-updated"></small></div>
         <div class="msg" id="live-msg" role="alert"></div>
+      </form>
+      <form class="card live-settings" id="plan-form" style="margin-top:18px">
+        <h3>📋 Post a session plan</h3>
+        <p class="dim">Members see it right away in Member Hub → Session plans, with a picture of the levels and the expected path (price → sweep → targets). Once the indicator is connected it posts these automatically 30 minutes before each session.</p>
+        <div class="grid3">
+          <label>Plan<select name="kind"><option value="ny">New York plan</option><option value="london">London plan</option><option value="asia">Asia plan</option><option value="daily">Daily confirmation and target</option></select></label>
+          <label>Symbol<input name="symbol" value="XAUUSD" list="plan-symbols" maxlength="20" required></label>
+          <label>Current price<input name="price" inputmode="decimal" placeholder="3755.20" required></label>
+        </div>
+        <datalist id="plan-symbols"><option value="XAUUSD"><option value="NAS100"></datalist>
+        <div class="grid2">
+          <label>Bias<select name="side"><option value="">Both (show buy and sell paths)</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+          <label>Grade<select name="grade"><option value="">None</option><option>A+</option><option>B</option></select></label>
+        </div>
+        <fieldset class="trend-pick"><legend>Levels (the picture is drawn from these)</legend>
+          <div id="plan-levels"></div>
+          <button type="button" class="btn small ghost" id="plan-add-level">+ Add level</button>
+        </fieldset>
+        <div id="plan-preview"></div>
+        <label>Plan text (what members copy)<textarea name="text" rows="9" maxlength="4000" required></textarea></label>
+        <div class="toolbar" style="margin:0"><button type="button" class="btn small ghost" id="plan-template">Write it from the levels</button><button class="btn" id="plan-post">Post plan</button></div>
+        <div class="msg" id="plan-msg" role="alert"></div>
       </form>
       <div class="card live-settings" id="plans-hook" style="margin-top:18px">
         <h3>📋 Session plans webhook</h3>
