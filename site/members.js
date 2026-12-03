@@ -90,7 +90,7 @@
   const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-  const COLORS = { price: '#5aa9ff', pool: '#8a94a6', taken: '#4b5263', 'poi-top': '#26a69a', 'poi-bottom': '#26a69a', trigger: '#f0b429', entry: '#e8edf5', sl: '#ef5350', tp: '#43c29f' };
+  const COLORS = { price: '#1f6feb', pool: '#7c8aa0', taken: '#b8c2d1', 'poi-top': '#0f9d76', 'poi-bottom': '#0f9d76', trigger: '#c98a00', entry: '#0f1b2d', sl: '#d64545', tp: '#0f9d76' };
   function levelMap(plan) {
     const levels = (plan.levels || []).slice();
     if (plan.price) levels.push({ label: 'Price', price: plan.price, role: 'price' });
@@ -103,7 +103,7 @@
     svg.setAttribute('aria-label', `${TITLES[plan.kind] || 'Plan'} levels`);
     const add = (name, attrs, text) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
     const top = levels.find(l => l.role === 'poi-top'), bot = levels.find(l => l.role === 'poi-bottom');
-    if (top && bot) add('rect', { x: L, y: y(Math.max(top.price, bot.price)), width: W - L - R, height: Math.max(2, Math.abs(y(top.price) - y(bot.price))), fill: plan.side === 'sell' ? 'rgba(239,83,80,.14)' : 'rgba(38,166,154,.16)' });
+    if (top && bot) add('rect', { x: L, y: y(Math.max(top.price, bot.price)), width: W - L - R, height: Math.max(2, Math.abs(y(top.price) - y(bot.price))), fill: plan.side === 'sell' ? 'rgba(214,69,69,.10)' : 'rgba(15,157,118,.12)' });
     levels.sort((a, b) => b.price - a.price);
     let lastY = -99;
     for (const l of levels) {
@@ -134,18 +134,34 @@
     return card;
   }
 
-  async function loadPlans() {
-    const body = $('#plans-body');
-    try {
-      const { plans, triggers } = await api('/api/members/plans');
-      body.replaceChildren();
-      if (!plans.length && !triggers.length) { body.append(el('p', 'dim', 'No plans yet. The first one appears 30 minutes before the next session.')); return; }
-      if (triggers.length) {
-        const box = el('div', 'plan-triggers'); box.append(el('h3', '', 'Triggered in the last 24 hours'));
-        triggers.forEach(t => box.append(planCard(t))); body.append(box);
+  // XAUUSD and NAS100 first; other symbols after, alphabetically.
+  const MAIN = ['XAUUSD', 'NAS100'];
+  const symRank = s => { const i = MAIN.findIndex(m => s.startsWith(m)); return i < 0 ? 9 : i; };
+  let plansData = null, plansSymbol = 'ALL';
+  function renderPlans() {
+    const body = $('#plans-body'), { plans, triggers } = plansData;
+    body.replaceChildren();
+    if (!plans.length && !triggers.length) { body.append(el('p', 'dim', 'No plans yet. The first one appears 30 minutes before the next session.')); return; }
+    const symbols = [...new Set([...plans, ...triggers].map(p => p.symbol).filter(Boolean))].sort((a, b) => symRank(a) - symRank(b) || a.localeCompare(b));
+    if (symbols.length > 1) {
+      const bar = el('div', 'plan-filter'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show plans for');
+      for (const s of ['ALL', ...symbols]) {
+        const b = el('button', '', s === 'ALL' ? 'All' : s); b.type = 'button'; b.setAttribute('aria-pressed', String(plansSymbol === s));
+        b.addEventListener('click', () => { plansSymbol = s; renderPlans(); }); bar.append(b);
       }
-      plans.sort((a, b) => a.symbol.localeCompare(b.symbol) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).forEach(p => body.append(planCard(p)));
-    } catch { body.replaceChildren(el('p', 'dim', "Couldn't load the plans. Refresh the page to try again.")); }
+      body.append(bar);
+    }
+    const show = p => plansSymbol === 'ALL' || p.symbol === plansSymbol || !p.symbol;
+    const trig = triggers.filter(show);
+    if (trig.length) {
+      const box = el('div', 'plan-triggers'); box.append(el('h3', '', 'Triggered in the last 24 hours'));
+      trig.forEach(t => box.append(planCard(t))); body.append(box);
+    }
+    plans.filter(show).sort((a, b) => symRank(a.symbol) - symRank(b.symbol) || a.symbol.localeCompare(b.symbol) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).forEach(p => body.append(planCard(p)));
+  }
+  async function loadPlans() {
+    try { plansData = await api('/api/members/plans'); renderPlans(); }
+    catch { $('#plans-body').replaceChildren(el('p', 'dim', "Couldn't load the plans. Refresh the page to try again.")); }
   }
 
   async function loadLive() {

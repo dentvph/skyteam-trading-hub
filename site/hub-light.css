@@ -1,0 +1,109 @@
+/* SkyTeam light theme for the Member Hub, CRM, Market Watch and 404 pages.
+   Loaded after hub.css. Palette 1: white cards with soft blue shadows, sky blue + gold accents. */
+:root{
+  --bg:#f3f7fc;--panel:#ffffff;--panel2:#eef4fd;--text:#0f1b2d;--muted:#4d5d74;--dim:#74839a;
+  --cyan:#1f6feb;--blue:#1f6feb;--line:#e1e8f2;--ok:#0f7a5a;--warn:#9a6b00;--bad:#c23b3b;
+  --gold:#f0b429;--shadow:0 8px 24px rgba(30,80,160,.10),0 2px 6px rgba(30,80,160,.06);
+  --shadow-hi:0 18px 44px rgba(30,80,160,.16),0 4px 10px rgba(30,80,160,.08)
+}
+html{color-scheme:light}
+body{background:radial-gradient(ellipse at 90% -10%,#dfeafb 0,transparent 55%),radial-gradient(ellipse at -10% 90%,#fdf3dc 0,transparent 45%),var(--bg);color:var(--text)}
+a{color:var(--blue)}
+.topbar{border-color:var(--line)}
+.brand,.brand b{color:var(--text)}
+.eyebrow,.side-label{color:var(--blue)}
+.card{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.switch{background:#eef3fa;border-color:var(--line)}
+.switch button[aria-pressed=true]{background:#fff;color:var(--text);box-shadow:0 2px 8px rgba(30,80,160,.12)}
+input:not([type=checkbox]),select,textarea{background:#fff;border:1px solid #cfd9e7;color:var(--text)}
+input:not([type=checkbox]):focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1f6feb22;outline:0}
+input::placeholder,textarea::placeholder{color:#97a5b8}
+input[readonly]{background:#f6f9fd}
+.btn{background:linear-gradient(145deg,#2f7df5,#1f6feb);border-color:#1f6feb;color:#fff;box-shadow:0 6px 16px rgba(31,111,235,.25)}
+.btn:hover{box-shadow:0 10px 22px rgba(31,111,235,.32)}
+.btn.ghost{background:#fff;border-color:#cfd9e7;color:var(--text);box-shadow:0 1px 3px rgba(30,80,160,.08)}
+.btn.ghost:hover{border-color:var(--blue);color:var(--blue)}
+.btn.danger{background:#fff;border-color:#e7b4b4;color:var(--bad)}
+.btn.ok{background:linear-gradient(145deg,#14a06f,#0f7a5a);border-color:#0f7a5a}
+.link{color:var(--blue)}
+.msg.error{background:#fdecec;color:#9b2c2c;border-color:#f3c2c2}
+.msg.info{background:#e8f1fe;color:#174ea6;border-color:#c5dafc}
+.msg.ok{background:#e6f6f1;color:#0b5e45;border-color:#b5e3d2}
+.tabs{border-color:var(--line)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--blue)}
+.lesson{background:#fff;border-color:var(--line);box-shadow:var(--shadow)}
+.lesson summary span{color:var(--blue)}
+.checks{background:#f6f9fd;border-color:var(--line)}
+.entry{background:#fff;border-color:var(--line);box-shadow:var(--shadow)}
+.pill{border-color:#d4dde9;color:var(--muted);background:#fff}
+.pill.pending,.pill.new{color:#9a6b00;border-color:#f2d48a;background:#fff8e6}
+.pill.approved,.pill.joined{color:#0f7a5a;border-color:#b5e3d2;background:#e6f6f1}
+.pill.rejected,.pill.revoked{color:#c23b3b;border-color:#f3c2c2;background:#fdecec}
+.pill.contacted,.pill.registered{color:#174ea6;border-color:#c5dafc;background:#e8f1fe}
+.pill.beta,.pill.practice,.pill.prospect{color:#9a6b00;border-color:#f2d48a;background:#fff8e6}
+.stats span{background:#fff;border-color:var(--line);box-shadow:0 1px 3px rgba(30,80,160,.06)}
+.table td{border-color:#edf1f7}
+.table tr.open td{background:#f3f8ff}
+.empty{border-color:#cfd9e7;background:#fbfcfe}
+.footer{border-color:var(--line)}
+.tabs .beta-tab{color:#9a6b00}
+.beta-hero{background:radial-gradient(120% 140% at 0% 0%,#fff4d6 0%,#ffffff 55%);border-color:#f2d48a}
+.beta-list b{color:var(--text)}
+.hub-side{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.tabs.side button i,.side-link i{color:var(--blue)}
+.tabs.side button:hover,.side-link:hover{background:#f3f7fc;color:var(--text)}
+.tabs.side button[aria-selected=true]{background:#e8f1fe;border-color:#c5dafc;color:#174ea6;font-weight:600}
+.side-foot{border-color:var(--line)}
+.cal-cur select{background:#fff;border-color:#cfd9e7}
+.cal-stats>div{background:#fff;border-color:var(--line);box-shadow:0 2px 8px rgba(30,80,160,.06)}
+.cal-day{background:#fff;border-color:#e1e8f2}
+.cal-day:hover{border-color:var(--blue)}
+.cal-day.pos{background:#e9f8f2;border-color:#9fdcc4}
+.cal-day.neg{background:#fdeeee;border-color:#f1b9b9}
+.cal-day.flat{background:#f3f5f9;border-color:#d4dbe6}
+.cal-day.today{box-shadow:inset 0 0 0 1px var(--blue)}
+.cal-day.sel{outline-color:var(--blue)}
+.result-row{background:#f6f9fd;border-color:#cfd9e7}
+.seg{border-color:#cfd9e7;background:#fff}
+.seg button+button{border-color:#cfd9e7}
+.seg button[aria-pressed=true]{background:#e8f1fe;color:#174ea6}
+.term-status{background:#f6f9fd;border-color:var(--line)}
+.term-status.on{border-color:#9fdcc4;color:#0b5e45;background:#e9f8f2}
+.term-status.off{border-color:#f1b9b9;color:#9b2c2c;background:#fdeeee}
+.review-box{border-color:#f2d48a}
+.review-box h3{color:#9a6b00}
+.approve-wrap{border-color:#9fdcc4}
+.live-quick{border-color:#9fdcc4;background:linear-gradient(90deg,#e9f8f2,#ffffff);box-shadow:var(--shadow)}
+.live-quick:hover{border-color:#0f9d76;box-shadow:var(--shadow-hi)}
+.live-quick .live-go{color:#0f7a5a}
+/* Session plans */
+.plan-filter{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.plan-filter button{border:1px solid #cfd9e7;background:#fff;color:var(--muted);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(30,80,160,.06)}
+.plan-filter button[aria-pressed=true]{background:#1f6feb;border-color:#1f6feb;color:#fff;box-shadow:0 6px 14px rgba(31,111,235,.25)}
+.plan-card{background:#fff;border-color:var(--line);box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s}
+.plan-card:hover{box-shadow:var(--shadow-hi);transform:translateY(-2px)}
+.plan-grade{background:#fff4d6;color:#9a6b00}
+.plan-side.buy{background:#e6f6f1;color:#0f7a5a}.plan-side.sell{background:#fdecec;color:#c23b3b}
+.plan-map{background:#f7faff;border:1px solid #e6edf7}
+.plan-text{background:#f6f9fd;border:1px solid #e6edf7;color:var(--text)}
+.plan-triggers .plan-card{border-color:#f2d48a;box-shadow:0 8px 24px rgba(240,180,41,.18)}
+@media (prefers-reduced-motion:reduce){.plan-card{transition:none}.plan-card:hover{transform:none}}
+/* Economic calendar on light pages */
+html body sky-economic-calendar{color:#0f1b2d}
+html body .sky-calendar{background:#fff;border:1px solid #e1e8f2;box-shadow:0 8px 24px rgba(30,80,160,.10),0 2px 6px rgba(30,80,160,.06)}
+html body .sky-kicker,html body .sky-event-title>span{color:#1f6feb}
+html body .sky-calendar h3,html body .sky-event-date strong,html body .sky-event-title h4,html body .sky-event-body h5{color:#0f1b2d}
+html body .sky-calendar button,html body .sky-calendar select{background:#fff;border-color:#cfd9e7;color:#0f1b2d}
+html body .sky-calendar button[aria-pressed=true]{background:#1f6feb;border-color:#1f6feb;color:#fff}
+html body .sky-calendar-controls label,html body .sky-calendar-status,html body .sky-calendar-note,html body .sky-event-date,html body .sky-event-title small,html body .sky-event-body p,html body .sky-calendar-empty{color:#4d5d74}
+html body .sky-event{border-color:#e6edf7}
+html body .sky-countdown{border-color:#d4dde9;color:#4d5d74;background:#f6f9fd}
+html body .sky-countdown.soon{color:#9a6b00;background:#fff4d6;border-color:#f2d48a}
+html body .sky-countdown.imminent{color:#c23b3b;background:#fdecec;border-color:#f3c2c2}
+html body .sky-event-toggle{color:#1f6feb}
+html body .sky-event-body a,html body .sky-calendar-sources a{color:#1f6feb}
+html body .sky-calendar :focus-visible{outline-color:#1f6feb}
+html body .market-page{background:transparent;color:#0f1b2d}
+html body .market-page header a{color:#1f6feb}
+html body .market-page>h1{color:#0f1b2d!important;text-shadow:none!important}
+html body .market-page>p{color:#4d5d74!important}

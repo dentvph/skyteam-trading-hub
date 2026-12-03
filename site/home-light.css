@@ -1,0 +1,121 @@
+/* SkyTeam light theme for the homepage. Loaded last; overrides the Aurora dark sections.
+   Palette 1: white cards with soft blue shadows, sky blue + gold. Hero, Smart Terminal and footer stay dark for contrast. */
+body:has(.hero){
+  --lt-bg:#f3f7fc;--lt-bg2:#ffffff;--lt-ink:#0f1b2d;--lt-muted:#4d5d74;--lt-line:#e1e8f2;--lt-blue:#1f6feb;--lt-gold:#f0b429;
+  --lt-shadow:0 8px 24px rgba(30,80,160,.10),0 2px 6px rgba(30,80,160,.06);
+  --lt-shadow-hi:0 20px 48px rgba(30,80,160,.16),0 4px 12px rgba(30,80,160,.08);
+  --ink:var(--lt-ink);--body:var(--lt-muted);--line:var(--lt-line);--paper:var(--lt-bg);--blue-deep:var(--lt-blue);
+  background:var(--lt-bg);color:var(--lt-ink);color-scheme:light
+}
+/* Header: white bar with a soft shadow */
+body:has(.hero) .header{background:#ffffffee;color:var(--lt-ink);border-color:var(--lt-line);box-shadow:0 6px 24px rgba(30,80,160,.08);backdrop-filter:blur(10px)}
+body:has(.hero) .header .brand-name{color:var(--lt-ink)}
+body:has(.hero) .header .brand-name>span{color:var(--lt-muted)}
+body:has(.hero) .navigation{color:#33445c}
+body:has(.hero) .navigation>a:not(.button):hover{color:var(--lt-blue)}
+body:has(.hero) .menu-toggle{color:var(--lt-ink)}
+@media(max-width:760px){body:has(.hero) :is(.navigation,.navigation.open){background:#fff;border-color:var(--lt-line);box-shadow:0 20px 40px rgba(30,80,160,.12)}body:has(.hero) .navigation>a:not(.button){border-color:var(--lt-line)}}
+
+/* Light sections, alternating white and pale blue */
+body:has(.hero) :is(.overview,.learning,.community,.registration,.member-intro,.economic-section){background:var(--lt-bg2);color:var(--lt-ink);border-color:var(--lt-line)}
+body:has(.hero) :is(.inside,.approach,.faq,.market-section){background:radial-gradient(ellipse at 95% 0%,#e2edfc 0,transparent 50%),radial-gradient(ellipse at 0% 100%,#fdf3dc 0,transparent 45%),var(--lt-bg);color:var(--lt-ink);border-color:var(--lt-line)}
+body:has(.hero) .market-strip{background:linear-gradient(90deg,#1f6feb,#3d8bff);border:0;color:#fff}
+body:has(.hero) .market-strip :is(span,b,p,small){color:#fff}
+body:has(.hero) :is(.overview,.inside,.learning,.approach,.community,.faq,.registration,.member-intro,.market-section) :is(h2,h3,h4){color:var(--lt-ink)}
+body:has(.hero) :is(.overview,.inside,.learning,.approach,.community,.faq,.registration,.member-intro,.market-section,.economic-section) p:not(.eyebrow){color:var(--lt-muted)}
+body:has(.hero) :is(.overview,.inside,.learning,.approach,.community,.faq,.registration,.member-intro,.market-section) :is(.eyebrow,.eyebrow.light){color:var(--lt-blue)}
+body:has(.hero) :is(.topic-number,.video-footnote,.reel-context,.education-note,.orbit-label,.referrer-label,.copy-status,.regional-note,.registration-risk,.referral-disclosure,.section-heading>p){color:var(--lt-muted)}
+body:has(.hero) :is(.muted-heading,.text-link,.topic[open] h3,.faq-item summary .icon,.video-footnote a,.education-note strong){color:var(--lt-blue)}
+body:has(.hero) .muted-heading{color:var(--lt-gold);background:linear-gradient(105deg,#c98a00,#f0b429 60%,#d99a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+body:has(.hero) .text-link{border-color:#9fc0f2}
+body:has(.hero) .tiny-square{background:var(--lt-gold)}
+
+/* Cards: white with soft shadows, lift on hover */
+body:has(.hero) :is(.reel-card,.registration-card,.market-watch,.market-brief,.market-watch-card,.market-card,.news-card,.step,.hub-preview,.market-focus-panel,.news-resources,.official-brief){
+  background:#fff;border:1px solid var(--lt-line);box-shadow:var(--lt-shadow);color:var(--lt-ink)
+}
+body:has(.hero) .video-frame{border:1px solid var(--lt-line);box-shadow:var(--lt-shadow-hi)}
+body:has(.hero) :is(.market-watch,.market-brief,.market-watch-card,.market-card,.news-card,.hub-preview,.market-focus-panel,.news-resources,.official-brief) :is(p,small,span,li){color:var(--lt-muted)}
+body:has(.hero) :is(.market-watch,.market-brief,.market-watch-card,.market-card,.news-card,.hub-preview,.market-focus-panel,.news-resources,.official-brief) :is(h3,h4,strong,b){color:var(--lt-ink)}
+body:has(.hero) :is(.market-watch,.market-brief,.news-card,.official-brief,.news-resources) a{color:var(--lt-blue)}
+@media(hover:hover) and (pointer:fine){
+  body:has(.hero) :is(.reel-card,.registration-card,.market-watch-card,.market-card,.news-card,.step):hover{border-color:#bcd3f7;box-shadow:var(--lt-shadow-hi)}
+}
+body:has(.hero) .reel-card figcaption :is(h3){color:var(--lt-ink)}
+body:has(.hero) .reel-card figcaption a{color:var(--lt-blue)}
+body:has(.hero) .reel-card{padding-bottom:14px}
+
+/* Learning topics, steps, FAQ */
+body:has(.hero) .topic{border-color:var(--lt-line)}
+body:has(.hero) .topic summary{color:var(--lt-ink)}
+body:has(.hero) :is(.topic-tags span,.expand){border-color:#c5dafc;color:#174ea6;background:#e8f1fe}
+body:has(.hero) .step-top>span{color:var(--lt-blue)}
+body:has(.hero) .step-top .icon{color:var(--lt-gold)}
+body:has(.hero) .step p{color:var(--lt-muted)}
+body:has(.hero) .approach-bottom{border-color:var(--lt-line);color:var(--lt-muted)}
+body:has(.hero) :is(.faq-item,.registration-steps){border-color:var(--lt-line)}
+body:has(.hero) .faq-item summary{color:var(--lt-ink)}
+body:has(.hero) .orbital-ring{border-color:#c9dbf5;box-shadow:none}
+body:has(.hero) .ring-three{border-color:#f2d48a}
+body:has(.hero) .orbit-label{background:#fff;color:var(--lt-muted);border:1px solid var(--lt-line);border-radius:999px}
+body:has(.hero) .community-visual>img{filter:drop-shadow(0 20px 36px rgba(30,80,160,.28))}
+body:has(.hero) :is(.referrer-box,.code-assurance,.registration-external,.registration-followup){background:#f6f9fd;border-color:var(--lt-line);color:var(--lt-muted)}
+body:has(.hero) .referrer-box :is(strong,code){color:var(--lt-blue)}
+body:has(.hero) .registration :is(input:not([type=checkbox]),select,textarea){background:#fff;color:var(--lt-ink);border:1px solid #cfd9e7}
+
+/* Buttons */
+body:has(.hero) :is(.button-primary,.broker-link,.lead-submit){background:linear-gradient(145deg,#2f7df5,#1f6feb);border-color:#1f6feb;box-shadow:0 10px 24px rgba(31,111,235,.30);color:#fff}
+body:has(.hero) :is(.overview,.inside,.learning,.approach,.community,.faq,.registration,.member-intro,.market-section) .button-outline{border-color:#cfd9e7;background:#fff;color:var(--lt-ink);box-shadow:var(--lt-shadow)}
+
+/* Closing call to action: bright blue band */
+body:has(.hero) .contact{background:radial-gradient(ellipse at 80% 0%,#5aa2ff 0,transparent 55%),linear-gradient(135deg,#1f6feb,#174ea6);color:#fff}
+body:has(.hero) .contact :is(h2,.eyebrow,p:not(.eyebrow),.contact-page){color:#fff}
+body:has(.hero) .contact h2 span{color:#ffe08a}
+body:has(.hero) .contact .button-primary{background:#fff;color:#174ea6;border-color:#fff;box-shadow:0 12px 28px rgba(8,30,80,.30)}
+
+/* Mobile call-to-action bar */
+body:has(.hero) .mobile-cta{background:#ffffffee;border-color:var(--lt-line);color:var(--lt-ink);box-shadow:0 -6px 24px rgba(30,80,160,.10)}
+body:has(.hero) .mobile-cta>span{color:var(--lt-muted)}
+body:has(.hero) .mobile-cta>span strong{color:var(--lt-ink)}
+
+/* Registration and policy dialogs: white cards */
+body:has(.hero) :is(.lead-dialog,.policy-dialog){background:#fff;color:var(--lt-ink);border:1px solid var(--lt-line);box-shadow:0 30px 90px rgba(8,30,80,.35)}
+body:has(.hero) .lead-dialog-header{background:#fff;border-color:var(--lt-line)}
+body:has(.hero) :is(.lead-dialog,.policy-dialog) :is(h2,h3,strong){color:var(--lt-ink)}
+body:has(.hero) :is(.lead-dialog,.policy-dialog) :is(p,label,small,.lead-privacy-note,.lead-no-obligation,.lead-mini-brand,.lead-mini-brand small,.lead-intro,.lead-video-status,.lead-overview-disclaimer){color:var(--lt-muted)}
+body:has(.hero) :is(.lead-dialog,.policy-dialog) .eyebrow{color:var(--lt-blue)}
+body:has(.hero) :is(.lead-dialog,.policy-dialog) :is(input:not([type=checkbox]),select,textarea),body:has(.hero) #lead-form input:not([type=checkbox]){background:#fff;color:var(--lt-ink);border:1px solid #cfd9e7}
+body:has(.hero) .lead-dialog input::placeholder{color:#97a5b8}
+body:has(.hero) :is(.lead-next-code,.lead-success-check){background:#e8f1fe;color:#174ea6;border-color:#c5dafc}
+body:has(.hero) :is(.lead-next-code strong,.lead-next-code span,.lead-privacy-note button,.lead-success-message,.lead-browse-options a,.lead-browse-options button,#lead-close,.dialog-close,.lead-returning-link,.lead-back-video,.member-gate-link){color:var(--lt-blue)}
+body:has(.hero) .lead-form-error:not(:empty){background:#fdecec;color:#9b2c2c;border-color:#f3c2c2}
+body:has(.hero) :is(.lead-dialog,.policy-dialog)::backdrop{background:rgba(8,20,45,.55)}
+
+/* Economic calendar */
+html body sky-economic-calendar{color:#0f1b2d}
+html body .sky-calendar{background:#fff;border:1px solid #e1e8f2;box-shadow:0 8px 24px rgba(30,80,160,.10),0 2px 6px rgba(30,80,160,.06)}
+html body .sky-kicker,html body .sky-event-title>span{color:#1f6feb}
+html body .sky-calendar h3,html body .sky-event-date strong,html body .sky-event-title h4,html body .sky-event-body h5{color:#0f1b2d}
+html body .sky-calendar button,html body .sky-calendar select{background:#fff;border-color:#cfd9e7;color:#0f1b2d}
+html body .sky-calendar button[aria-pressed=true]{background:#1f6feb;border-color:#1f6feb;color:#fff}
+html body .sky-calendar-controls label,html body .sky-calendar-status,html body .sky-calendar-note,html body .sky-event-date,html body .sky-event-title small,html body .sky-event-body p,html body .sky-calendar-empty{color:#4d5d74}
+html body .sky-event{border-color:#e6edf7}
+html body .sky-countdown{border-color:#d4dde9;color:#4d5d74;background:#f6f9fd}
+html body .sky-countdown.soon{color:#9a6b00;background:#fff4d6;border-color:#f2d48a}
+html body .sky-countdown.imminent{color:#c23b3b;background:#fdecec;border-color:#f3c2c2}
+html body .sky-event-toggle{color:#1f6feb}
+html body .sky-event-body a,html body .sky-calendar-sources a{color:#1f6feb}
+
+/* Fixes found in screenshots */
+body:has(.hero) :is(.member-intro,.market-section,.overview,.inside,.learning,.approach,.community,.faq,.registration) .silver-text{background:linear-gradient(105deg,#1f6feb,#5aa2ff 55%,#c98a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+body:has(.hero) .smart-terminal h2{color:#eef6ff}
+body:has(.hero) .header .button-outline{background:linear-gradient(145deg,#2f7df5,#1f6feb);border-color:#1f6feb;color:#fff;box-shadow:0 6px 16px rgba(31,111,235,.28)}
+body:has(.hero) .education-note{background:#fff8e6;border-color:#f2d48a;color:#6b5200}
+body:has(.hero) .education-note strong{color:#9a6b00}
+body:has(.hero) .education-note>.icon{color:#c98a00}
+body:has(.hero) .regional-note{background:#fff8e6;border-color:#f2d48a}
+body:has(.hero) .regional-note :is(p,a,span){color:#6b5200}
+body:has(.hero) .regional-note strong{color:#3d2f00}
+body:has(.hero) :is(.market-watch,.market-card,.market-watch-card,.market-focus-panel) a{color:var(--lt-blue)}
+body:has(.hero) #lead-play-video :is(strong,small,span){color:#fff}
+body:has(.hero) #lead-title span{color:var(--lt-blue)}
