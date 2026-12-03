@@ -359,3 +359,49 @@ test('owner can import contacts from a CSV; same email is never added twice', as
   const jong = client(); await signIn(jong, 'team', 'jong@skyteamtradinghub.com');
   assert.equal((await jong('/api/crm/leads/import', { method: 'POST', body: { rows } })).status, 403, 'managers cannot import');
 });
+
+test('session plans: owner-only webhook key, TradingView posts, only members read them', async () => {
+  const owner = await ownerSession();
+  const hook = await owner('/api/crm/plans/webhook');
+  assert.equal(hook.status, 200, JSON.stringify(hook.data));
+  const url = new URL(hook.data.url);
+  assert.equal(url.pathname, '/api/plans/webhook');
+  const path = url.pathname + url.search;
+
+  // TradingView sends no Origin header and may send text/plain.
+  const tv = (p, body, type = 'application/json') => fetch(BASE + p, { method: 'POST', headers: { 'content-type': type }, body });
+  assert.equal((await tv('/api/plans/webhook?key=wrong', '{}')).status, 401, 'wrong key rejected');
+  assert.equal((await tv('/api/plans/webhook', '{}')).status, 401, 'missing key rejected');
+  const plan = { kind: 'ny', symbol: 'xauusd', side: 'buy', grade: 'A+', price: '3,755.2', text: `SKY TEAM | XAUUSD | NY plan ${run}\nBUY: IF sweep 3,745 AND MSS up`,
+    levels: [{ label: 'TP1', price: 3777.96, role: 'tp' }, { label: 'Sweep', price: 3745, role: 'trigger' }, { label: 'bad', price: 'x', role: 'tp' }, { label: 'evil', price: 1, role: 'script' }] };
+  const posted = await tv(path, JSON.stringify(plan), 'text/plain; charset=utf-8');
+  assert.equal(posted.status, 200, await posted.clone().text());
+  assert.equal((await tv(path, 'Plain alert text from TradingView', 'text/plain')).status, 200, 'plain text becomes a note');
+  assert.equal((await tv(path, JSON.stringify({ kind: 'nope', text: 'x' }))).status, 400);
+  const daily = await tv(path, JSON.stringify({ kind: 'daily', symbol: 'XAUUSD', text: `Daily ${run}`, price: 3755 }));
+  assert.equal(daily.status, 200);
+  const trig = await tv(path, JSON.stringify({ kind: 'trigger', symbol: 'XAUUSD', side: 'buy', grade: 'A+', text: `BUY READY ${run}` }));
+  assert.equal(trig.status, 200);
+
+  assert.equal((await client()('/api/members/plans')).status, 401, 'anonymous visitors never see plans');
+  const email = `plans-${run}@example.com`;
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Plans Member', email, uid: `PLAN${run}` } })).status, 200);
+  const member = client(); await signIn(member, 'member', email);
+  const got = await member('/api/members/plans');
+  assert.equal(got.status, 200);
+  const ny = got.data.plans.find(p => p.kind === 'ny' && p.symbol === 'XAUUSD');
+  assert.ok(ny && ny.text.includes(run), 'latest NY plan returned');
+  assert.equal(ny.price, 3755.2);
+  assert.deepEqual(ny.levels.map(l => l.label), ['TP1', 'Sweep'], 'invalid levels dropped');
+  assert.ok(got.data.plans.some(p => p.kind === 'daily' && p.text === `Daily ${run}`));
+  assert.ok(got.data.plans.some(p => p.kind === 'note'));
+  assert.ok(got.data.triggers.some(t => t.text === `BUY READY ${run}`));
+  assert.equal((await member('/api/crm/plans/webhook')).status, 401, 'members cannot see the webhook key');
+
+  const rotated = await owner('/api/crm/plans/webhook', { method: 'POST' });
+  assert.equal(rotated.status, 200);
+  assert.notEqual(rotated.data.url, hook.data.url);
+  assert.equal((await tv(path, JSON.stringify(plan))).status, 401, 'old address stops working');
+  const nu = new URL(rotated.data.url);
+  assert.equal((await tv(nu.pathname + nu.search, JSON.stringify(plan))).status, 200);
+});

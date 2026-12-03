@@ -48,7 +48,7 @@
   function showTab(name) {
     $$('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
-    ({ leads: loadLeads, members: loadMembers, team: loadTeam, hub: loadLive })[name]();
+    ({ leads: loadLeads, members: loadMembers, team: loadTeam, hub: () => { loadLive(); loadPlansHook(); } })[name]();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -241,6 +241,21 @@
       f.zoomUrl.value = r.zoomUrl; say($('#live-msg'), r.zoomUrl ? 'Saved. Members see the Join button now.' : 'Saved. The live room is hidden.', 'ok'); loadLive();
     } catch (err) { say($('#live-msg'), err.message); }
     finally { done(); }
+  });
+
+  // ---------- Member Hub settings: session plans webhook (owner) ----------
+  async function loadPlansHook() {
+    try { $('#plans-url').value = (await api('/api/crm/plans/webhook')).url; say($('#plans-msg'), '', 'ok'); }
+    catch (err) { $('#plans-url').value = ''; say($('#plans-msg'), /role/i.test(err.message) ? 'Only the owner can see the webhook address.' : err.message); }
+  }
+  $('#plans-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#plans-url').value); say($('#plans-msg'), 'Copied. Paste it into the TradingView alert → Webhook URL.', 'ok'); }
+    catch { $('#plans-url').select(); say($('#plans-msg'), 'Select the address and copy it.', 'info'); }
+  });
+  $('#plans-rotate').addEventListener('click', async () => {
+    if (!confirm('Make a new address? The old one stops working, so you must update every TradingView alert.')) return;
+    try { $('#plans-url').value = (await api('/api/crm/plans/webhook', { method: 'POST' })).url; say($('#plans-msg'), 'New address made. Update your TradingView alerts.', 'ok'); }
+    catch (err) { say($('#plans-msg'), err.message); }
   });
 
   // ---------- Import contacts from CSV (owner) ----------
