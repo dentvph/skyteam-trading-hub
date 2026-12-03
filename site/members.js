@@ -79,6 +79,7 @@
     if (name === 'beta') checkTerminal();
     if (name === 'live') loadLive();
     if (name === 'plans') loadPlans();
+    if (name === 'coaches') loadCoaches();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -163,6 +164,41 @@
     try { plansData = await api('/api/members/plans'); renderPlans(); }
     catch { $('#plans-body').replaceChildren(el('p', 'dim', "Couldn't load the plans. Refresh the page to try again.")); }
   }
+
+  // ---------- Coaches ----------
+  let coachList = null, coachSort = 'latest', coachLast = 0, memberId = 0;
+  const coachById = id => (coachList || []).find(c => c.id === id);
+  function remembered() { try { return localStorage.getItem('sky-coach') || ''; } catch { return ''; } }
+  function remember(v) { try { localStorage.setItem('sky-coach', v); } catch { /* fine */ } }
+  async function loadCoaches() {
+    const pick = $('#coach-pick');
+    if (!coachList) {
+      try { coachList = (await api('/api/members/coaches')).coaches; }
+      catch { $('#coach-feed').replaceChildren(el('p', 'dim', "Couldn't load the coaches. Refresh the page to try again.")); return; }
+      coachList.forEach(c => { const o = el('option', '', c.name); o.value = c.id; pick.append(o); });
+      const saved = remembered(); if (saved && coachById(Number(saved))) pick.value = saved;
+    }
+    loadFeed(false);
+  }
+  async function loadFeed(more) {
+    const feedBox = $('#coach-feed'), head = $('#coach-head'), id = Number($('#coach-pick').value) || 0;
+    if (!coachList.length) { head.replaceChildren(); feedBox.replaceChildren(el('p', 'empty', 'No coaches yet. They will appear here once SkyTeam adds them.')); return; }
+    head.replaceChildren(); if (id && coachById(id)) head.append(SkyFeed.coachHeader(coachById(id)));
+    const qs = new URLSearchParams({ sort: coachSort }); if (id) qs.set('coach', id); if (more && coachLast) qs.set('before', coachLast);
+    try {
+      const data = await api('/api/members/feed?' + qs); memberId = data.memberId;
+      if (!more) feedBox.replaceChildren();
+      if (!data.posts.length && !more) feedBox.append(el('p', 'empty', coachSort === 'trending' ? 'No posts with likes or questions this week yet.' : 'No posts yet.'));
+      for (const p of data.posts) { const c = coachById(p.coachId); if (c) feedBox.append(SkyFeed.renderPost(p, { coach: c, mode: 'member', memberId, api, refresh: () => loadFeed(false) })); }
+      coachLast = data.posts.length ? data.posts.at(-1).id : coachLast;
+      $('#coach-more').hidden = coachSort === 'trending' || data.posts.length < 20;
+    } catch { feedBox.replaceChildren(el('p', 'dim', "Couldn't load the posts. Refresh the page to try again.")); }
+  }
+  $('#coach-pick').addEventListener('change', e => { remember(e.target.value); coachLast = 0; loadFeed(false); });
+  $$('[data-sort]').forEach(b => b.addEventListener('click', () => {
+    coachSort = b.dataset.sort; $$('[data-sort]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); coachLast = 0; loadFeed(false);
+  }));
+  $('#coach-more').addEventListener('click', () => loadFeed(true));
 
   async function loadLive() {
     const body = $('#live-body'), quick = $('#live-quick');

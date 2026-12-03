@@ -10,6 +10,7 @@ Owner: Dennis (dennis@skyteamtradinghub.com). Managers: jong@ and support@. Time
 - **Member requests** = people who asked for Member Hub access with a UID. Members sign in with an emailed 6-digit code.
 - **Beta** is a separate on/off per approved member (10 seats).
 - The Smart Terminal (Premium Beta) runs on Dennis's PC and is reached through the Cloudflare tunnel at terminal.skyteamtradinghub.com.
+- **Coaches** sign in at `/coach` with a team-kind session; coach rights come only from an active row in `coaches` (added by the owner in CRM → Team access). Their images and videos live in the R2 bucket `skyteam-media` (binding `MEDIA`), served only to signed-in members and coaches via `/api/media/<key>`.
 
 ## Merging and pull requests
 1. **Never merge without Dennis saying so in that message** ("merge 15", "complete all merge"). Earlier approvals don't carry over.

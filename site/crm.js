@@ -48,7 +48,7 @@
   function showTab(name) {
     $$('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
-    ({ leads: loadLeads, members: loadMembers, team: loadTeam, hub: () => { loadLive(); loadPlansHook(); } })[name]();
+    ({ leads: loadLeads, members: loadMembers, team: () => { loadTeam(); loadCoachesAdmin(); }, hub: () => { loadLive(); loadPlansHook(); } })[name]();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -328,6 +328,29 @@
       }
     } catch (err) { body.replaceChildren(el('tr', {}, el('td', { colSpan: 4 }, el('p', { className: 'msg error', textContent: err.message })))); }
   }
+
+  // ---------- Coaches (owner) ----------
+  async function loadCoachesAdmin() {
+    const body = $('#coach-rows');
+    try {
+      const { coaches } = await api('/api/crm/coaches');
+      if (!coaches.length) { body.replaceChildren(el('tr', {}, el('td', { colSpan: 4, className: 'dim', textContent: 'No coaches yet. Add one above.' }))); return; }
+      body.replaceChildren(...coaches.map(c => {
+        const toggle = el('button', { className: `btn small ${c.active ? 'danger' : 'ok'}`, textContent: c.active ? 'Turn off' : 'Turn on' });
+        toggle.addEventListener('click', async () => {
+          if (c.active && !confirm(`Turn off ${c.name}? Their page and posts disappear from the Member Hub.`)) return;
+          try { await api(`/api/crm/coaches/${c.id}`, { method: 'POST', body: { active: !c.active } }); loadCoachesAdmin(); } catch (err) { alert(err.message); }
+        });
+        return el('tr', {}, el('td', {}, el('b', { textContent: c.name }), el('small', { textContent: c.email })), el('td', { textContent: String(c.posts) }),
+          el('td', {}, el('span', { className: `pill ${c.active ? 'approved' : 'revoked'}`, textContent: c.active ? 'active' : 'off' })), el('td', {}, toggle));
+      }));
+    } catch (err) { body.replaceChildren(el('tr', {}, el('td', { colSpan: 4 }, el('p', { className: 'msg error', textContent: err.message })))); }
+  }
+  $('#coach-form').addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target;
+    try { await api('/api/crm/coaches', { method: 'POST', body: { name: f.name.value, email: f.email.value } }); f.reset(); say($('#coach-msg'), 'Coach added. Send them the link skyteamtradinghub.com/coach to sign in.', 'ok'); loadCoachesAdmin(); }
+    catch (err) { say($('#coach-msg'), err.message); }
+  });
 
   async function boot() {
     try {

@@ -5,6 +5,7 @@ import { createLead, leadToken, returningLead } from "./leads";
 import * as beta from "./beta";
 import * as members from "./members";
 import * as plans from "./plans";
+import * as coaches from "./coaches";
 import { Env, HttpError, allowedOrigins, json } from "./util";
 
 type Handler = (env: Env, request: Request, ctx: ExecutionContext, id: number) => Promise<Response> | Response;
@@ -27,6 +28,25 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/plans/webhook", (env, req) => plans.receive(env, req)],
   ["GET", "/api/crm/plans/webhook", (env, req) => plans.getWebhook(env, req)],
   ["POST", "/api/crm/plans/webhook", (env, req) => plans.rotateWebhook(env, req)],
+  ["GET", "/api/members/coaches", (env, req) => coaches.memberCoaches(env, req)],
+  ["GET", "/api/members/feed", (env, req) => coaches.memberFeed(env, req)],
+  ["POST", "/api/members/posts/:id/like", (env, req, _c, id) => coaches.toggleLike(env, req, id)],
+  ["POST", "/api/members/posts/:id/comments", (env, req, _c, id) => coaches.memberComment(env, req, id)],
+  ["DELETE", "/api/comments/:id", (env, req, _c, id) => coaches.deleteComment(env, req, id)],
+  ["POST", "/api/coach/auth/request", (env, req) => coaches.coachAuthRequest(env, req)],
+  ["POST", "/api/coach/auth/verify", (env, req) => coaches.coachAuthVerify(env, req)],
+  ["GET", "/api/coach/me", (env, req) => coaches.coachMe(env, req)],
+  ["PUT", "/api/coach/profile", (env, req) => coaches.saveCoachProfile(env, req)],
+  ["POST", "/api/coach/webhook-key", (env, req) => coaches.rotateCoachWebhook(env, req)],
+  ["POST", "/api/coach/media", (env, req) => coaches.uploadMedia(env, req)],
+  ["GET", "/api/coach/feed", (env, req) => coaches.coachFeed(env, req)],
+  ["POST", "/api/coach/posts", (env, req) => coaches.createPost(env, req)],
+  ["DELETE", "/api/coach/posts/:id", (env, req, _c, id) => coaches.deletePost(env, req, id)],
+  ["POST", "/api/coach/posts/:id/comments", (env, req, _c, id) => coaches.coachComment(env, req, id)],
+  ["POST", "/api/coach/webhook", (env, req) => coaches.coachWebhook(env, req)],
+  ["GET", "/api/crm/coaches", (env, req) => coaches.listCoachesAdmin(env, req)],
+  ["POST", "/api/crm/coaches", (env, req) => coaches.saveCoachAdmin(env, req)],
+  ["POST", "/api/crm/coaches/:id", (env, req, _c, id) => coaches.setCoachActive(env, req, id)],
   ["GET", "/api/crm/live", (env, req) => live.getLiveSettings(env, req)],
   ["PUT", "/api/crm/live", (env, req) => live.saveLiveSettings(env, req)],
   ["POST", "/api/members/terminal", (env, req) => beta.openTerminal(env, req)],
@@ -97,6 +117,11 @@ export default {
     // Block cross-site form posts / CSRF: changes must come from this site (or an allowed site for registration).
     if (request.method !== "GET" && !sameOrigin && !crossAllowed) {
       return json({ error: "This request must come from the SkyTeam website." }, 403);
+    }
+
+    // Coach images and videos: binary responses with Range support.
+    if (url.pathname.startsWith("/api/media/") && request.method === "GET") {
+      return coaches.serveMedia(env, request, url.pathname.slice("/api/media/".length));
     }
 
     let response: Response;

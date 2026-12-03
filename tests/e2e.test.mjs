@@ -10,7 +10,7 @@ const run = Date.now().toString(36);
 
 function client() {
   const jar = new Map();
-  return async function call(path, { method = 'GET', body, headers = {}, origin = BASE } = {}) {
+  const call = async function call(path, { method = 'GET', body, headers = {}, origin = BASE } = {}) {
     const h = { ...headers };
     if (body !== undefined) h['content-type'] = 'application/json';
     if (method !== 'GET' && origin) h.origin = origin;
@@ -23,6 +23,8 @@ function client() {
     const type = r.headers.get('content-type') || '';
     return { status: r.status, headers: r.headers, data: type.includes('json') ? await r.json() : await r.text() };
   };
+  call.cookieHeader = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+  return call;
 }
 
 // The owner may request only 4 sign-in codes per 15 minutes, so later tests share one owner session.
@@ -42,7 +44,7 @@ async function signIn(call, kind, identifier) {
 
 test('static pages are served', async () => {
   const call = client();
-  for (const p of ['/', '/members', '/crm', '/market-watch', '/styles.css', '/assets/sky-logo.png']) {
+  for (const p of ['/', '/members', '/crm', '/coach', '/market-watch', '/styles.css', '/assets/sky-logo.png']) {
     assert.equal((await call(p)).status, 200, p);
   }
   assert.equal((await call('/does-not-exist')).status, 404);
@@ -405,3 +407,88 @@ test('session plans: owner-only webhook key, TradingView posts, only members rea
   const nu = new URL(rotated.data.url);
   assert.equal((await tv(nu.pathname + nu.search, JSON.stringify(plan))).status, 200);
 });
+
+test('coaches: owner adds a coach, coach posts with media, members like and ask, coach replies', async () => {
+  const owner = await ownerSession();
+  const coachEmail = `coach-${run}@example.com`;
+  assert.equal((await owner('/api/crm/coaches', { method: 'POST', body: { name: 'Coach Test', email: coachEmail } })).status, 200);
+  const list = await owner('/api/crm/coaches');
+  const row = list.data.coaches.find(c => c.email === coachEmail);
+  assert.ok(row && row.active === 1);
+
+  // Not a coach → no code; a coach signs in at /coach.
+  const stranger = client();
+  const nope = await stranger('/api/coach/auth/request', { method: 'POST', body: { email: `nobody-${run}@example.com` } });
+  assert.equal(nope.status, 200); assert.equal(nope.data.devCode, undefined, 'no code for strangers');
+  const coach = client();
+  const req = await coach('/api/coach/auth/request', { method: 'POST', body: { email: coachEmail } });
+  assert.ok(req.data.devCode);
+  assert.equal((await coach('/api/coach/auth/verify', { method: 'POST', body: { challenge: req.data.challenge, code: req.data.devCode } })).status, 200);
+  const me = await coach('/api/coach/me');
+  assert.equal(me.status, 200); assert.equal(me.data.name, 'Coach Test'); assert.ok(me.data.webhookUrl.includes('/api/coach/webhook?key='));
+  assert.equal((await coach('/api/crm/leads')).status, 403, 'a coach is not a CRM user');
+
+  // Upload: raw body with its content type.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+  const upload = await rawPost(coach, '/api/coach/media', png, 'image/png');
+  assert.equal(upload.status, 200, JSON.stringify(upload.data));
+  assert.ok(upload.data.key);
+  assert.equal((await rawPost(coach, '/api/coach/media', Buffer.from('hi'), 'text/plain')).status, 415, 'only images and videos');
+
+  assert.equal((await coach('/api/coach/posts', { method: 'POST', body: { body: 'x', youtube: 'https://example.com/v' } })).status, 400, 'bad YouTube link');
+  assert.equal((await coach('/api/coach/posts', { method: 'POST', body: { images: ['999-notmineaaaaaaaaaaaaaaaaaa'] } })).status, 400, 'only own uploads');
+  const post = await coach('/api/coach/posts', { method: 'POST', body: {
+    body: `XAUUSD NY plan ${run}`, symbol: 'xauusd', side: 'buy', trend: { '4H': 'bull', '15m': 'bear', 'bad': 'bull', '1H': 'sideways' },
+    images: [upload.data.key], youtube: 'https://youtu.be/dQw4w9WgXcQ' } });
+  assert.equal(post.status, 200, JSON.stringify(post.data));
+  const profile = await coach('/api/coach/profile', { method: 'PUT', body: { name: 'Coach Test', headline: 'Gold scalper', bio: 'Hi', markets: 'XAUUSD, NAS100', accent: '#0f9d76', avatar: upload.data.key } });
+  assert.equal(profile.status, 200, JSON.stringify(profile.data));
+
+  // Webhook posts too.
+  const hook = new URL(me.data.webhookUrl);
+  const tv = await fetch(BASE + hook.pathname + hook.search, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ text: `Indicator post ${run}`, symbol: 'NAS100', trend: { '5m': 'bear' } }) });
+  assert.equal(tv.status, 200);
+  assert.equal((await fetch(BASE + '/api/coach/webhook?key=wrongwrongwrongwrongwrong', { method: 'POST', body: 'x' })).status, 401);
+
+  // Members.
+  assert.equal((await client()('/api/members/feed')).status, 401);
+  assert.equal((await client()(upload.data.url)).status, 401, 'media needs a sign-in');
+  const email = `fan-${run}@example.com`;
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Fan Member Person', email, uid: `FAN${run}` } })).status, 200);
+  const member = client(); await signIn(member, 'member', email);
+  const coaches = await member('/api/members/coaches');
+  const c = coaches.data.coaches.find(x => x.id === row.id);
+  assert.ok(c && c.headline === 'Gold scalper' && c.accent === '#0f9d76' && c.avatar.startsWith('/api/media/'));
+  const feed = await member(`/api/members/feed?coach=${row.id}`);
+  const p = feed.data.posts.find(x => x.body === `XAUUSD NY plan ${run}`);
+  assert.ok(p, 'post in feed');
+  assert.deepEqual(p.trend, { '4H': 'bull', '15m': 'bear' }, 'only valid timeframes and trends kept');
+  assert.equal(p.symbol, 'XAUUSD');
+  assert.deepEqual(p.media.map(m => m.type), ['image', 'youtube']);
+  assert.ok(feed.data.posts.some(x => x.body === `Indicator post ${run}` && x.source === 'indicator'));
+
+  const img = await fetch(BASE + p.media[0].url, { headers: { cookie: member.cookieHeader(), range: 'bytes=0-3' } });
+  assert.equal(img.status, 206); assert.equal(img.headers.get('content-range'), `bytes 0-3/${png.length}`);
+
+  const liked = await member(`/api/members/posts/${p.id}/like`, { method: 'POST' });
+  assert.deepEqual(liked.data, { liked: true, likes: 1 });
+  assert.equal((await member(`/api/members/posts/${p.id}/comments`, { method: 'POST', body: { body: 'Where is the stop?' } })).status, 200);
+  assert.equal((await coach(`/api/coach/posts/${p.id}/comments`, { method: 'POST', body: { body: 'Below the sweep wick.' } })).status, 200);
+  const trending = await member(`/api/members/feed?coach=${row.id}&sort=trending`);
+  assert.equal(trending.data.posts[0].id, p.id, 'liked and asked post trends first');
+  const thread = trending.data.posts[0].comments;
+  assert.deepEqual(thread.map(t => [t.author, t.authorKind]), [['Fan P.', 'member'], ['Coach Test', 'coach']]);
+  assert.equal((await member(`/api/comments/${thread[1].id}`, { method: 'DELETE' })).status, 403, "members can't delete the coach's reply");
+  assert.equal((await member(`/api/comments/${thread[0].id}`, { method: 'DELETE' })).status, 200);
+
+  // Owner turns the coach off: page and posts disappear, coach is locked out.
+  assert.equal((await owner(`/api/crm/coaches/${row.id}`, { method: 'POST', body: { active: false } })).status, 200);
+  assert.ok(!(await member('/api/members/coaches')).data.coaches.some(x => x.id === row.id));
+  assert.equal((await member(`/api/members/feed?coach=${row.id}`)).data.posts.length, 0);
+  assert.equal((await coach('/api/coach/me')).status, 403);
+});
+
+async function rawPost(call, path, body, type) {
+  const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': type, cookie: call.cookieHeader(), origin: BASE }, body });
+  return { status: r.status, data: await r.json().catch(() => ({})) };
+}

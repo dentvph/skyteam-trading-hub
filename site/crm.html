@@ -119,6 +119,18 @@
         <div class="msg" id="team-msg" role="alert"></div>
       </div>
       <table class="table"><thead><tr><th>Email</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody id="team-rows"></tbody></table>
+
+      <div class="card" style="margin:28px 0 18px">
+        <h3>👥 Coaches</h3>
+        <p class="dim">Coaches get their own page in Member Hub → Coaches. They sign in at <a href="/coach" target="_blank" rel="noopener">skyteamtradinghub.com/coach</a> with this email, then post text, images, videos and answer members' questions. Turning a coach off hides their page and posts right away.</p>
+        <form id="coach-form" class="toolbar" style="margin:0">
+          <input name="name" required minlength="2" maxlength="80" placeholder="Coach name">
+          <input name="email" type="email" required placeholder="coach@email.com">
+          <button class="btn small">Add coach</button>
+        </form>
+        <div class="msg" id="coach-msg" role="alert"></div>
+      </div>
+      <table class="table"><thead><tr><th>Coach</th><th>Posts</th><th>Status</th><th></th></tr></thead><tbody id="coach-rows"></tbody></table>
     </section>
   </main>
   <footer class="footer">Contact records are private to the owner and authorised team. Members' journals are never shown here.</footer>
