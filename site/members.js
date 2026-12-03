@@ -78,10 +78,76 @@
     if (name === 'journal') loadJournal();
     if (name === 'beta') checkTerminal();
     if (name === 'live') loadLive();
+    if (name === 'plans') loadPlans();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
   // ---------- Live trading room (link comes from the server, members only) ----------
+  // ---------- Session plans ----------
+  const TITLES = { daily: 'Daily confirmation and target', asia: 'Asia plan', london: 'London plan', ny: 'New York plan', note: 'Note', trigger: 'Trigger' };
+  const ORDER = ['daily', 'asia', 'london', 'ny', 'note'];
+  const toronto = iso => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+  const COLORS = { price: '#5aa9ff', pool: '#8a94a6', taken: '#4b5263', 'poi-top': '#26a69a', 'poi-bottom': '#26a69a', trigger: '#f0b429', entry: '#e8edf5', sl: '#ef5350', tp: '#43c29f' };
+  function levelMap(plan) {
+    const levels = (plan.levels || []).slice();
+    if (plan.price) levels.push({ label: 'Price', price: plan.price, role: 'price' });
+    if (levels.length < 2) return null;
+    const NS = 'http://www.w3.org/2000/svg', W = Math.max(320, Math.min(640, ($('#plans-body').clientWidth || 640) - 34)), H = W < 500 ? 300 : 280, L = 12, R = W < 500 ? 165 : 220, T = 16, B = 16;
+    const prices = levels.map(l => l.price), lo = Math.min(...prices), hi = Math.max(...prices), pad = (hi - lo || hi * 0.001) * 0.08;
+    const y = p => T + (hi + pad - p) / (hi - lo + 2 * pad) * (H - T - B);
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'plan-map'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${TITLES[plan.kind] || 'Plan'} levels`);
+    const add = (name, attrs, text) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
+    const top = levels.find(l => l.role === 'poi-top'), bot = levels.find(l => l.role === 'poi-bottom');
+    if (top && bot) add('rect', { x: L, y: y(Math.max(top.price, bot.price)), width: W - L - R, height: Math.max(2, Math.abs(y(top.price) - y(bot.price))), fill: plan.side === 'sell' ? 'rgba(239,83,80,.14)' : 'rgba(38,166,154,.16)' });
+    levels.sort((a, b) => b.price - a.price);
+    let lastY = -99;
+    for (const l of levels) {
+      const ly = y(l.price), c = COLORS[l.role] || '#8a94a6';
+      add('line', { x1: L, x2: W - R + 8, y1: ly, y2: ly, stroke: c, 'stroke-width': l.role === 'price' ? 2 : 1.25, 'stroke-dasharray': ['pool', 'taken'].includes(l.role) ? '5 4' : '' });
+      const ty = Math.max(ly + 4, lastY + 13); lastY = ty;
+      add('text', { x: W - R + 14, y: Math.min(ty, H - 4), fill: c, 'font-size': W < 500 ? 13 : 12 }, `${l.label || l.role} ${fmt(l.price)}${l.role === 'taken' ? ' (taken)' : ''}`);
+    }
+    return svg;
+  }
+
+  function planCard(plan) {
+    const card = el('article', `plan-card plan-${plan.kind}`);
+    const head = el('div', 'plan-head');
+    head.append(el('b', '', `${plan.symbol ? plan.symbol + ' · ' : ''}${TITLES[plan.kind] || plan.kind}`));
+    if (plan.grade) head.append(el('span', 'plan-grade', plan.grade));
+    if (plan.side) head.append(el('span', `plan-side ${plan.side}`, plan.side === 'buy' ? 'BUY' : 'SELL'));
+    head.append(el('small', 'dim', toronto(plan.createdAt)));
+    card.append(head);
+    const map = levelMap(plan); if (map) card.append(map);
+    const pre = el('pre', 'plan-text', plan.text); card.append(pre);
+    const copy = el('button', 'btn ghost plan-copy', 'Copy plan'); copy.type = 'button';
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(plan.text); copy.textContent = 'Copied ✓'; } catch { copy.textContent = 'Select the text to copy'; }
+      setTimeout(() => { copy.textContent = 'Copy plan'; }, 2000);
+    });
+    card.append(copy);
+    return card;
+  }
+
+  async function loadPlans() {
+    const body = $('#plans-body');
+    try {
+      const { plans, triggers } = await api('/api/members/plans');
+      body.replaceChildren();
+      if (!plans.length && !triggers.length) { body.append(el('p', 'dim', 'No plans yet. The first one appears 30 minutes before the next session.')); return; }
+      if (triggers.length) {
+        const box = el('div', 'plan-triggers'); box.append(el('h3', '', 'Triggered in the last 24 hours'));
+        triggers.forEach(t => box.append(planCard(t))); body.append(box);
+      }
+      plans.sort((a, b) => a.symbol.localeCompare(b.symbol) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).forEach(p => body.append(planCard(p)));
+    } catch { body.replaceChildren(el('p', 'dim', "Couldn't load the plans. Refresh the page to try again.")); }
+  }
+
   async function loadLive() {
     const body = $('#live-body'), quick = $('#live-quick');
     try {

@@ -4,6 +4,7 @@ import { economicCalendar, marketBrief } from "./feeds";
 import { createLead, leadToken, returningLead } from "./leads";
 import * as beta from "./beta";
 import * as members from "./members";
+import * as plans from "./plans";
 import { Env, HttpError, allowedOrigins, json } from "./util";
 
 type Handler = (env: Env, request: Request, ctx: ExecutionContext, id: number) => Promise<Response> | Response;
@@ -22,6 +23,10 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/members/logout", (env, req) => members.memberLogout(env, req)],
   ["GET", "/api/members/me", (env, req) => members.memberMe(env, req)],
   ["GET", "/api/members/live", (env, req) => live.memberLive(env, req)],
+  ["GET", "/api/members/plans", (env, req) => plans.memberPlans(env, req)],
+  ["POST", "/api/plans/webhook", (env, req) => plans.receive(env, req)],
+  ["GET", "/api/crm/plans/webhook", (env, req) => plans.getWebhook(env, req)],
+  ["POST", "/api/crm/plans/webhook", (env, req) => plans.rotateWebhook(env, req)],
   ["GET", "/api/crm/live", (env, req) => live.getLiveSettings(env, req)],
   ["PUT", "/api/crm/live", (env, req) => live.saveLiveSettings(env, req)],
   ["POST", "/api/members/terminal", (env, req) => beta.openTerminal(env, req)],

@@ -97,6 +97,13 @@
         <div class="toolbar" style="margin:0"><button class="btn" type="submit" id="live-save">Save</button><small class="dim" id="live-updated"></small></div>
         <div class="msg" id="live-msg" role="alert"></div>
       </form>
+      <div class="card live-settings" id="plans-hook" style="margin-top:18px">
+        <h3>📋 Session plans webhook</h3>
+        <p class="dim">The SkyTeam indicator posts each session plan, the daily confirmation and BUY/SELL READY alerts here, and members see them in Member Hub → Session plans. In TradingView: create the alert → Notifications → Webhook URL → paste this address. Owner only. Keep it private: anyone with it can post plans.</p>
+        <label>Webhook URL<input id="plans-url" readonly placeholder="Loading…"></label>
+        <div class="toolbar" style="margin:0"><button class="btn" type="button" id="plans-copy">Copy</button><button class="btn ghost" type="button" id="plans-rotate">Make a new address</button></div>
+        <div class="msg" id="plans-msg" role="alert"></div>
+      </div>
     </section>
 
     <section data-panel="team" hidden>
