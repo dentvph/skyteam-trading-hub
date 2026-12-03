@@ -134,7 +134,7 @@
     if (sellT && plan.side !== 'buy') { const t = tps.filter(l => l.price < price).sort((a, b) => b.price - a.price); if (t.length) out.push({ side: 'sell', points: [price, sellT.price, ...t.map(l => l.price)] }); }
     return out;
   }
-  function levelMap(plan, width = 640, title = 'Plan') {
+  function levelMap(plan, width = 640, title = 'Plan', hidePrices = false) {
     const levels = (plan.levels || []).slice();
     if (plan.price) levels.push({ label: 'Price', price: plan.price, role: 'price' });
     if (levels.length < 2) return null;
@@ -158,7 +158,7 @@
       const ly = y(l.price), c = COLORS[l.role] || '#8a94a6';
       add('line', { x1: L, x2: W - R + 8, y1: ly, y2: ly, stroke: c, 'stroke-width': l.role === 'price' ? 2 : 1.25, 'stroke-dasharray': ['pool', 'taken'].includes(l.role) ? '5 4' : '', opacity: l.role === 'taken' ? 0.7 : 1 });
       const ty = Math.max(ly + 4, lastY + 13); lastY = ty;
-      add('text', { x: W - R + 14, y: Math.min(ty, H - 4), fill: c, 'font-size': W < 500 ? 13 : 12 }, `${l.label || l.role} ${fmt(l.price)}${l.role === 'taken' ? ' (taken)' : ''}`);
+      add('text', { x: W - R + 14, y: Math.min(ty, H - 4), fill: c, 'font-size': W < 500 ? 13 : 12 }, `${l.label || l.role}${hidePrices ? '' : ' ' + fmt(l.price)}${l.role === 'taken' ? ' (taken)' : ''}`);
     }
     // The "what might happen" path: price → sweep → TP1 → TP2 …
     const span = W - R - L - 40;

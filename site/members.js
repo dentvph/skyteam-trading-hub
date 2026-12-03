@@ -119,7 +119,7 @@
   function renderPlans() {
     const body = $('#plans-body'), { plans, triggers } = plansData;
     body.replaceChildren();
-    if (!plans.length && !triggers.length) { body.append(el('p', 'dim', 'No plans yet. The first one appears 30 minutes before the next session.')); return; }
+    if (!plans.length && !triggers.length) { body.append(el('p', 'dim', 'No plans yet. The next one appears 1 hour before the next session.')); return; }
     const symbols = [...new Set([...plans, ...triggers].map(p => p.symbol).filter(Boolean))].sort((a, b) => symRank(a) - symRank(b) || a.localeCompare(b));
     if (symbols.length > 1) {
       const bar = el('div', 'plan-filter'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show plans for');
@@ -389,7 +389,8 @@
       if (member.beta && !member.terminalReady) say($('#beta-msg'), 'The Smart Terminal is being switched on. The button will work as soon as it is live.', 'info');
       $('#login-view').hidden = true; $('#hub-view').hidden = false; $('#logout').hidden = false;
       resetForm($('#pretrade-form')); resetForm($('#review-form'));
-      showTab('lessons'); loadLive();
+      const want = new URLSearchParams(location.search).get('tab');
+      showTab(want && $(`[role=tab][data-tab="${want.replace(/[^a-z]/g, '')}"]`) ? want.replace(/[^a-z]/g, '') : 'lessons'); loadLive();
     } catch (err) {
       $('#hub-view').hidden = true; $('#logout').hidden = true; $('#login-view').hidden = false;
       showLoginPanel(new URLSearchParams(location.search).get('view') === 'request' ? 'request' : 'signin');

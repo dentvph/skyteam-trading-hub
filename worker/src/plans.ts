@@ -131,3 +131,28 @@ export async function postPlan(env: Env, request: Request): Promise<Response> {
   if (p.kind === "note" && !raw.trim().startsWith("{")) throw new HttpError(400, "Send the plan as JSON.");
   return store(env, p);
 }
+
+/**
+ * GET /api/plans/teaser — public homepage teaser: the latest plan per symbol with its bias and
+ * picture shape, but never the prices or the copy-paste text (those stay in the Member Hub).
+ * Levels are sent as positions 0–100 on the plan's own scale.
+ */
+export async function teaser(env: Env): Promise<Response> {
+  const rows = await env.DB.prepare(
+    `SELECT p.* FROM session_plans p
+     JOIN (SELECT symbol, MAX(id) AS id FROM session_plans WHERE kind IN ('daily','asia','london','ny') AND symbol != '' GROUP BY symbol) m
+       ON m.id = p.id ORDER BY p.symbol`,
+  ).all<Row>();
+  const plans = rows.results.map(r => {
+    const levels = JSON.parse(r.levels || "[]") as Level[];
+    const all = [...levels.map(l => l.price), ...(r.price ? [r.price] : [])];
+    const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+    const pos = (v: number) => Math.round(((v - lo) / span) * 1000) / 10;
+    return {
+      kind: r.kind, symbol: r.symbol, side: r.side, grade: r.grade, createdAt: r.created_at,
+      price: r.price ? pos(r.price) : null,
+      levels: levels.filter(l => l.role !== "price").map(l => ({ label: l.label.replace(/\d[\d,]{2,}(\.\d+)?|\d+\.\d+/g, "").trim() || l.role, role: l.role, price: pos(l.price) })),
+    };
+  });
+  return json({ plans }, 200, { "cache-control": "public, max-age=60" });
+}

@@ -403,6 +403,13 @@ test('session plans: owner-only webhook key, TradingView posts, only members rea
   assert.equal(manual.status, 200, JSON.stringify(manual.data));
   assert.equal((await member('/api/crm/plans', { method: 'POST', body: { kind: 'ny', text: 'x' } })).status, 401, 'members cannot post plans');
   assert.ok((await member('/api/members/plans')).data.plans.some(p => p.text === `Manual London ${run}` && p.levels.length === 2));
+  const teaser = await client()('/api/plans/teaser');
+  assert.equal(teaser.status, 200, 'teaser is public');
+  const nas = teaser.data.plans.find(p => p.symbol === 'NAS100');
+  assert.ok(nas && nas.kind === 'london', 'latest NAS100 plan');
+  assert.equal(nas.text, undefined, 'no copy-paste text in the teaser');
+  const flat = JSON.stringify(teaser.data);
+  assert.ok(!flat.includes('21520') && !flat.includes('21380') && !flat.includes('3777.96'), 'no real prices in the teaser');
 
   const rotated = await owner('/api/crm/plans/webhook', { method: 'POST' });
   assert.equal(rotated.status, 200);

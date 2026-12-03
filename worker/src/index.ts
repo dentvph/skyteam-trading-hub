@@ -29,6 +29,7 @@ const routes: [string, string, Handler][] = [
   ["GET", "/api/crm/plans/webhook", (env, req) => plans.getWebhook(env, req)],
   ["POST", "/api/crm/plans/webhook", (env, req) => plans.rotateWebhook(env, req)],
   ["POST", "/api/crm/plans", (env, req) => plans.postPlan(env, req)],
+  ["GET", "/api/plans/teaser", (env) => plans.teaser(env)],
   ["GET", "/api/members/coaches", (env, req) => coaches.memberCoaches(env, req)],
   ["GET", "/api/members/feed", (env, req) => coaches.memberFeed(env, req)],
   ["POST", "/api/members/posts/:id/like", (env, req, _c, id) => coaches.toggleLike(env, req, id)],
@@ -90,7 +91,7 @@ function match(method: string, path: string): { handler: Handler; id: number } |
 }
 
 /** Only registration endpoints may be called from the other allowed sites (e.g. GitHub Pages). */
-const CROSS_ORIGIN_PATHS = ["/api/leads/token", "/api/leads", "/api/leads/returning", "/api/market-brief", "/api/economic-calendar"];
+const CROSS_ORIGIN_PATHS = ["/api/plans/teaser", "/api/leads/token", "/api/leads", "/api/leads/returning", "/api/market-brief", "/api/economic-calendar"];
 
 function corsHeaders(origin: string): Record<string, string> {
   return {

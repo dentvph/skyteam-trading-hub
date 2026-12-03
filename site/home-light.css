@@ -119,3 +119,23 @@ body:has(.hero) .regional-note strong{color:#3d2f00}
 body:has(.hero) :is(.market-watch,.market-card,.market-watch-card,.market-focus-panel) a{color:var(--lt-blue)}
 body:has(.hero) #lead-play-video :is(strong,small,span){color:#fff}
 body:has(.hero) #lead-title span{color:var(--lt-blue)}
+
+/* Homepage: today's session plans teaser */
+body:has(.hero) .plans-teaser{background:var(--lt-bg2);color:var(--lt-ink)}
+body:has(.hero) .plans-teaser h2{color:var(--lt-ink)}
+body:has(.hero) .plans-teaser .section-heading>p{color:var(--lt-muted)}
+.teaser-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.teaser-card{background:#fff;border:1px solid #e1e8f2;border-radius:18px;padding:20px 22px;box-shadow:0 8px 24px rgba(30,80,160,.10),0 2px 6px rgba(30,80,160,.06)}
+.teaser-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.teaser-head b{font-size:18px;color:#0f1b2d}
+.teaser-kind{color:#4d5d74;font-size:14px;margin-right:auto}
+.teaser-bias,.teaser-grade{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.teaser-bias.buy{background:#e6f6f1;color:#0f7a5a}.teaser-bias.sell{background:#fdecec;color:#c23b3b}.teaser-bias.both{background:#e8f1fe;color:#174ea6}
+.teaser-grade{background:#fff4d6;color:#9a6b00}
+.teaser-time{display:block;color:#74839a;font-size:12px;margin:6px 0 10px}
+.teaser-card .plan-map{width:100%;height:auto;display:block;border-radius:12px;background:#f7faff;border:1px solid #e6edf7;margin-bottom:14px}
+.teaser-cta{min-height:46px}
+.teaser-empty{grid-column:1/-1;text-align:center;color:#4d5d74;background:#f6f9fd;border:1px dashed #cfd9e7;border-radius:16px;padding:28px}
+.teaser-note{font-size:12px;color:#74839a;margin-top:16px}
+body:has(.hero) .plans-teaser .eyebrow{color:var(--lt-blue)}
+body:has(.hero) .plans-teaser .silver-text{background:linear-gradient(105deg,#1f6feb,#5aa2ff 55%,#c98a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}

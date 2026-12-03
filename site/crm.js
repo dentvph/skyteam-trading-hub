@@ -283,7 +283,7 @@
   }
   function planTemplate() {
     const p = planFromForm(), f = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-    const names = { ny: 'NY plan (6:30 AM)', london: 'London plan (1:30 AM)', asia: 'Asia plan (7:30 PM)', daily: 'Daily (5 PM close)' };
+    const names = { ny: 'NY plan (for the 7 AM session)', london: 'London plan (for the 2 AM session)', asia: 'Asia plan (for the 8 PM session)', daily: 'Daily (5 PM close)' };
     const by = r => p.levels.filter(l => l.role === r);
     const trig = by('trigger'), tps = by('tp'), sl = by('sl');
     const lines = [`SKY TEAM | ${p.symbol} | ${names[p.kind]}`, `Price now: ${f(p.price)}`, ''];
