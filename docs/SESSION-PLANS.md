@@ -29,7 +29,7 @@ The alert message is JSON (TradingView may send it as `text/plain`; that's fine)
 
 | Field | Values |
 | --- | --- |
-| `kind` | `daily` (after the 5 PM close), `asia` (7 PM), `london` (1 AM), `ny` (6 AM), `trigger` (BUY / SELL READY), `note` |
+| `kind` | `daily` (after the 5 PM close), `asia` (7 PM), `london` (1 AM), `ny` (7:30 AM): posted by the Smart Terminal (`web_post.py`), `trigger` (BUY / SELL READY), `note` |
 | `text` | Required. The plan exactly as members should copy it (max 4,000 characters). |
 | `side`, `grade`, `price`, `symbol` | Optional. `price` = current price, drawn as the blue line. |
 | `levels[].role` | `price`, `pool`, `taken`, `poi-top`, `poi-bottom`, `trigger`, `entry`, `sl`, `tp` (max 40 levels) |
