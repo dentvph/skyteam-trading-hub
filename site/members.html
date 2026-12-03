@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/hub.css">
 <link rel="stylesheet" href="/hub-light.css">
+<script src="/feed.js" defer></script>
 <script src="/members.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
@@ -79,6 +80,7 @@
         <button role="tab" aria-selected="false" data-tab="journal"><i aria-hidden="true">▦</i>My journal</button>
         <button role="tab" aria-selected="false" data-tab="live"><i aria-hidden="true">🎥</i>Live trading room</button>
         <button role="tab" aria-selected="false" data-tab="plans"><i aria-hidden="true">📋</i>Session plans</button>
+        <button role="tab" aria-selected="false" data-tab="coaches"><i aria-hidden="true">👥</i>Coaches</button>
         <button role="tab" aria-selected="false" data-tab="beta" id="beta-tab" class="beta-tab" hidden><i aria-hidden="true">⭐</i>Premium Beta</button>
       </div>
       <a class="side-link" href="/market-watch"><i aria-hidden="true">◷</i>Economic events</a>
@@ -109,7 +111,7 @@
       <div class="card">
         <p class="eyebrow">Members only · posted by the SkyTeam indicator</p>
         <h2>📋 Session plans</h2>
-        <p class="muted">The daily confirmation and target, then each session's plan 30 minutes before it opens (Asia 7:30 PM, London 1:30 AM, NY 6:30 AM Toronto time). A plan says what must happen first: no trigger, no trade.</p>
+        <p class="muted">The daily confirmation and target, then each session's plan 1 hour before it opens (Asia 7 PM, London 1 AM, NY 7:30 AM Toronto time). A plan says what must happen first: no trigger, no trade.</p>
         <div id="plans-body"><p class="dim">Loading…</p></div>
         <ul class="live-rules">
           <li>Plans are for education. They are not financial advice or a promise of any result.</li>
@@ -117,6 +119,20 @@
           <li>For SkyTeam members only. Please don't share them.</li>
         </ul>
       </div>
+    </section>
+
+    <section data-panel="coaches" hidden>
+      <div class="coach-toolbar card">
+        <label>Coach<select id="coach-pick" aria-label="Choose a coach"><option value="">All coaches</option></select></label>
+        <div class="seg" role="group" aria-label="Sort posts"><button type="button" data-sort="latest" aria-pressed="true">Latest</button><button type="button" data-sort="trending" aria-pressed="false">Trending this week</button></div>
+      </div>
+      <div id="coach-head"></div>
+      <div id="coach-feed"><p class="dim">Loading…</p></div>
+      <button class="btn ghost wide" id="coach-more" type="button" hidden>Load more posts</button>
+      <ul class="live-rules">
+        <li>Coach posts are for education. They are not financial advice or a promise of any result.</li>
+        <li>Questions are seen by the coach and other members: be respectful, and never share account details.</li>
+      </ul>
     </section>
 
     <section data-panel="lessons">

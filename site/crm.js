@@ -48,7 +48,7 @@
   function showTab(name) {
     $$('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
-    ({ leads: loadLeads, members: loadMembers, team: loadTeam, hub: () => { loadLive(); loadPlansHook(); } })[name]();
+    ({ leads: loadLeads, members: loadMembers, team: () => { loadTeam(); loadCoachesAdmin(); }, hub: () => { loadLive(); loadPlansHook(); } })[name]();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -258,6 +258,58 @@
     catch (err) { say($('#plans-msg'), err.message); }
   });
 
+  // ---------- Post a session plan by hand ----------
+  const ROLE_OPTS = [['trigger', 'Sweep / trigger (IF)'], ['tp', 'Target (TP)'], ['sl', 'Stop loss'], ['entry', 'Entry'], ['poi-top', 'Zone top'], ['poi-bottom', 'Zone bottom'], ['pool', 'Liquidity (open)'], ['taken', 'Liquidity (taken)']];
+  function levelRow(l = {}) {
+    const row = el('div', { className: 'plan-level' });
+    const label = el('input', { name: 'lv-label', placeholder: 'TP1', maxLength: 40, value: l.label || '' });
+    const price = el('input', { name: 'lv-price', placeholder: '3777.96', inputMode: 'decimal', value: l.price || '' });
+    const role = el('select', { name: 'lv-role' }, ...ROLE_OPTS.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === (l.role || 'tp') })));
+    const x = el('button', { type: 'button', className: 'link', textContent: 'Remove' });
+    x.addEventListener('click', () => { row.remove(); drawPlanPreview(); });
+    row.append(label, price, role, x); return row;
+  }
+  const num = v => Number(String(v || '').replace(/,/g, ''));
+  function planFromForm() {
+    const f = $('#plan-form');
+    const levels = $$('.plan-level', f).map(r => ({ label: $('[name=lv-label]', r).value.trim(), price: num($('[name=lv-price]', r).value), role: $('[name=lv-role]', r).value }))
+      .filter(l => l.price > 0);
+    return { kind: f.kind.value, symbol: f.symbol.value.trim().toUpperCase(), side: f.side.value, grade: f.grade.value, price: num(f.price.value), text: f.text.value, levels };
+  }
+  function drawPlanPreview() {
+    const box = $('#plan-preview'), plan = planFromForm();
+    const svg = plan.price > 0 ? SkyFeed.levelMap(plan, box.clientWidth || 640, 'Plan preview') : null;
+    box.replaceChildren(...(svg ? [svg] : []));
+  }
+  function planTemplate() {
+    const p = planFromForm(), f = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const names = { ny: 'NY plan (killzone 8:30 AM)', london: 'London plan (killzone 2 AM)', asia: 'Asia plan (killzone 8 PM)', daily: 'Daily (5 PM close)' };
+    const by = r => p.levels.filter(l => l.role === r);
+    const trig = by('trigger'), tps = by('tp'), sl = by('sl');
+    const lines = [`SKY TEAM | ${p.symbol} | ${names[p.kind]}`, `Price now: ${f(p.price)}`, ''];
+    const buyT = trig.filter(l => l.price < p.price).sort((a, b) => b.price - a.price)[0];
+    const sellT = trig.filter(l => l.price > p.price).sort((a, b) => a.price - b.price)[0];
+    if (buyT && p.side !== 'sell') {
+      const t = tps.filter(l => l.price > p.price).sort((a, b) => a.price - b.price), s1 = sl.filter(l => l.price < p.price);
+      lines.push(`BUY${p.grade && p.side === 'buy' ? ` (${p.grade})` : ''}: IF price sweeps ${f(buyT.price)} AND 1m/5m MSS up → BUY`, '     SL below the sweep wick' + (s1.length ? ` (${f(Math.max(...s1.map(l => l.price)))})` : ''), `     ${t.map((l, i) => `TP${i + 1} ${f(l.price)}`).join(' · ')}`, '');
+    }
+    if (sellT && p.side !== 'buy') {
+      const t = tps.filter(l => l.price < p.price).sort((a, b) => b.price - a.price), s2 = sl.filter(l => l.price > p.price);
+      lines.push(`SELL${p.grade && p.side === 'sell' ? ` (${p.grade})` : ''}: IF price sweeps ${f(sellT.price)}, closes back AND 1m/5m MSS down → SELL`, '     SL above the sweep wick' + (s2.length ? ` (${f(Math.min(...s2.map(l => l.price)))})` : ''), `     ${t.map((l, i) => `TP${i + 1} ${f(l.price)}`).join(' · ')}`, '');
+    }
+    lines.push('NO TRADE: neither trigger prints, or inside a news window.');
+    $('#plan-form').text.value = lines.join('\n');
+  }
+  $('#plan-levels').append(levelRow({ label: 'Sweep', role: 'trigger' }), levelRow({ label: 'TP1', role: 'tp' }), levelRow({ label: 'SL', role: 'sl' }));
+  $('#plan-add-level').addEventListener('click', () => { $('#plan-levels').append(levelRow()); });
+  $('#plan-form').addEventListener('input', drawPlanPreview);
+  $('#plan-template').addEventListener('click', () => { planTemplate(); drawPlanPreview(); });
+  $('#plan-form').addEventListener('submit', async e => {
+    e.preventDefault(); const done = busy($('#plan-post'), 'Posting…');
+    try { await api('/api/crm/plans', { method: 'POST', body: planFromForm() }); say($('#plan-msg'), 'Posted. Members see it now in Member Hub → Session plans.', 'ok'); }
+    catch (err) { say($('#plan-msg'), err.message); } finally { done(); }
+  });
+
   // ---------- Import contacts from CSV (owner) ----------
   function parseCsv(text) {
     const rows = []; let row = [], cell = '', q = false;
@@ -328,6 +380,29 @@
       }
     } catch (err) { body.replaceChildren(el('tr', {}, el('td', { colSpan: 4 }, el('p', { className: 'msg error', textContent: err.message })))); }
   }
+
+  // ---------- Coaches (owner) ----------
+  async function loadCoachesAdmin() {
+    const body = $('#coach-rows');
+    try {
+      const { coaches } = await api('/api/crm/coaches');
+      if (!coaches.length) { body.replaceChildren(el('tr', {}, el('td', { colSpan: 4, className: 'dim', textContent: 'No coaches yet. Add one above.' }))); return; }
+      body.replaceChildren(...coaches.map(c => {
+        const toggle = el('button', { className: `btn small ${c.active ? 'danger' : 'ok'}`, textContent: c.active ? 'Turn off' : 'Turn on' });
+        toggle.addEventListener('click', async () => {
+          if (c.active && !confirm(`Turn off ${c.name}? Their page and posts disappear from the Member Hub.`)) return;
+          try { await api(`/api/crm/coaches/${c.id}`, { method: 'POST', body: { active: !c.active } }); loadCoachesAdmin(); } catch (err) { alert(err.message); }
+        });
+        return el('tr', {}, el('td', {}, el('b', { textContent: c.name }), el('small', { textContent: c.email })), el('td', { textContent: String(c.posts) }),
+          el('td', {}, el('span', { className: `pill ${c.active ? 'approved' : 'revoked'}`, textContent: c.active ? 'active' : 'off' })), el('td', {}, toggle));
+      }));
+    } catch (err) { body.replaceChildren(el('tr', {}, el('td', { colSpan: 4 }, el('p', { className: 'msg error', textContent: err.message })))); }
+  }
+  $('#coach-form').addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target;
+    try { await api('/api/crm/coaches', { method: 'POST', body: { name: f.name.value, email: f.email.value } }); f.reset(); say($('#coach-msg'), 'Coach added. Send them the link skyteamtradinghub.com/coach to sign in.', 'ok'); loadCoachesAdmin(); }
+    catch (err) { say($('#coach-msg'), err.message); }
+  });
 
   async function boot() {
     try {

@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** Coach images and videos (Cloudflare R2). Optional: uploads switch off without it. */
+  MEDIA?: R2Bucket;
   ASSETS: Fetcher;
   OWNER_EMAILS: string;
   MANAGER_EMAILS?: string;

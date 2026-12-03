@@ -23,6 +23,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Coach images and videos. The deploy workflow creates the bucket the first time (R2 must be enabled on the account).
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "skyteam-media" }],
   "vars": {
     // Who may sign in to the CRM as owner. Comma-separated. Not secret.
     "OWNER_EMAILS": "dennis@skyteamtradinghub.com",

@@ -79,6 +79,7 @@
     if (name === 'beta') checkTerminal();
     if (name === 'live') loadLive();
     if (name === 'plans') loadPlans();
+    if (name === 'coaches') loadCoaches();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -90,30 +91,7 @@
   const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-  const COLORS = { price: '#1f6feb', pool: '#7c8aa0', taken: '#b8c2d1', 'poi-top': '#0f9d76', 'poi-bottom': '#0f9d76', trigger: '#c98a00', entry: '#0f1b2d', sl: '#d64545', tp: '#0f9d76' };
-  function levelMap(plan) {
-    const levels = (plan.levels || []).slice();
-    if (plan.price) levels.push({ label: 'Price', price: plan.price, role: 'price' });
-    if (levels.length < 2) return null;
-    const NS = 'http://www.w3.org/2000/svg', W = Math.max(320, Math.min(640, ($('#plans-body').clientWidth || 640) - 34)), H = W < 500 ? 300 : 280, L = 12, R = W < 500 ? 165 : 220, T = 16, B = 16;
-    const prices = levels.map(l => l.price), lo = Math.min(...prices), hi = Math.max(...prices), pad = (hi - lo || hi * 0.001) * 0.08;
-    const y = p => T + (hi + pad - p) / (hi - lo + 2 * pad) * (H - T - B);
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'plan-map'); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `${TITLES[plan.kind] || 'Plan'} levels`);
-    const add = (name, attrs, text) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
-    const top = levels.find(l => l.role === 'poi-top'), bot = levels.find(l => l.role === 'poi-bottom');
-    if (top && bot) add('rect', { x: L, y: y(Math.max(top.price, bot.price)), width: W - L - R, height: Math.max(2, Math.abs(y(top.price) - y(bot.price))), fill: plan.side === 'sell' ? 'rgba(214,69,69,.10)' : 'rgba(15,157,118,.12)' });
-    levels.sort((a, b) => b.price - a.price);
-    let lastY = -99;
-    for (const l of levels) {
-      const ly = y(l.price), c = COLORS[l.role] || '#8a94a6';
-      add('line', { x1: L, x2: W - R + 8, y1: ly, y2: ly, stroke: c, 'stroke-width': l.role === 'price' ? 2 : 1.25, 'stroke-dasharray': ['pool', 'taken'].includes(l.role) ? '5 4' : '' });
-      const ty = Math.max(ly + 4, lastY + 13); lastY = ty;
-      add('text', { x: W - R + 14, y: Math.min(ty, H - 4), fill: c, 'font-size': W < 500 ? 13 : 12 }, `${l.label || l.role} ${fmt(l.price)}${l.role === 'taken' ? ' (taken)' : ''}`);
-    }
-    return svg;
-  }
+  const levelMap = plan => SkyFeed.levelMap(plan, ($('#plans-body').clientWidth || 640) - 34, TITLES[plan.kind] || 'Plan');
 
   function planCard(plan) {
     const card = el('article', `plan-card plan-${plan.kind}`);
@@ -141,7 +119,7 @@
   function renderPlans() {
     const body = $('#plans-body'), { plans, triggers } = plansData;
     body.replaceChildren();
-    if (!plans.length && !triggers.length) { body.append(el('p', 'dim', 'No plans yet. The first one appears 30 minutes before the next session.')); return; }
+    if (!plans.length && !triggers.length) { body.append(el('p', 'dim', 'No plans yet. The next one appears 1 hour before the next session.')); return; }
     const symbols = [...new Set([...plans, ...triggers].map(p => p.symbol).filter(Boolean))].sort((a, b) => symRank(a) - symRank(b) || a.localeCompare(b));
     if (symbols.length > 1) {
       const bar = el('div', 'plan-filter'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show plans for');
@@ -163,6 +141,41 @@
     try { plansData = await api('/api/members/plans'); renderPlans(); }
     catch { $('#plans-body').replaceChildren(el('p', 'dim', "Couldn't load the plans. Refresh the page to try again.")); }
   }
+
+  // ---------- Coaches ----------
+  let coachList = null, coachSort = 'latest', coachLast = 0, memberId = 0;
+  const coachById = id => (coachList || []).find(c => c.id === id);
+  function remembered() { try { return localStorage.getItem('sky-coach') || ''; } catch { return ''; } }
+  function remember(v) { try { localStorage.setItem('sky-coach', v); } catch { /* fine */ } }
+  async function loadCoaches() {
+    const pick = $('#coach-pick');
+    if (!coachList) {
+      try { coachList = (await api('/api/members/coaches')).coaches; }
+      catch { $('#coach-feed').replaceChildren(el('p', 'dim', "Couldn't load the coaches. Refresh the page to try again.")); return; }
+      coachList.forEach(c => { const o = el('option', '', c.name); o.value = c.id; pick.append(o); });
+      const saved = remembered(); if (saved && coachById(Number(saved))) pick.value = saved;
+    }
+    loadFeed(false);
+  }
+  async function loadFeed(more) {
+    const feedBox = $('#coach-feed'), head = $('#coach-head'), id = Number($('#coach-pick').value) || 0;
+    if (!coachList.length) { head.replaceChildren(); feedBox.replaceChildren(el('p', 'empty', 'No coaches yet. They will appear here once SkyTeam adds them.')); return; }
+    head.replaceChildren(); if (id && coachById(id)) head.append(SkyFeed.coachHeader(coachById(id)));
+    const qs = new URLSearchParams({ sort: coachSort }); if (id) qs.set('coach', id); if (more && coachLast) qs.set('before', coachLast);
+    try {
+      const data = await api('/api/members/feed?' + qs); memberId = data.memberId;
+      if (!more) feedBox.replaceChildren();
+      if (!data.posts.length && !more) feedBox.append(el('p', 'empty', coachSort === 'trending' ? 'No posts with likes or questions this week yet.' : 'No posts yet.'));
+      for (const p of data.posts) { const c = coachById(p.coachId); if (c) feedBox.append(SkyFeed.renderPost(p, { coach: c, mode: 'member', memberId, api, refresh: () => loadFeed(false) })); }
+      coachLast = data.posts.length ? data.posts.at(-1).id : coachLast;
+      $('#coach-more').hidden = coachSort === 'trending' || data.posts.length < 20;
+    } catch { feedBox.replaceChildren(el('p', 'dim', "Couldn't load the posts. Refresh the page to try again.")); }
+  }
+  $('#coach-pick').addEventListener('change', e => { remember(e.target.value); coachLast = 0; loadFeed(false); });
+  $$('[data-sort]').forEach(b => b.addEventListener('click', () => {
+    coachSort = b.dataset.sort; $$('[data-sort]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); coachLast = 0; loadFeed(false);
+  }));
+  $('#coach-more').addEventListener('click', () => loadFeed(true));
 
   async function loadLive() {
     const body = $('#live-body'), quick = $('#live-quick');
@@ -376,7 +389,8 @@
       if (member.beta && !member.terminalReady) say($('#beta-msg'), 'The Smart Terminal is being switched on. The button will work as soon as it is live.', 'info');
       $('#login-view').hidden = true; $('#hub-view').hidden = false; $('#logout').hidden = false;
       resetForm($('#pretrade-form')); resetForm($('#review-form'));
-      showTab('lessons'); loadLive();
+      const want = new URLSearchParams(location.search).get('tab');
+      showTab(want && $(`[role=tab][data-tab="${want.replace(/[^a-z]/g, '')}"]`) ? want.replace(/[^a-z]/g, '') : 'lessons'); loadLive();
     } catch (err) {
       $('#hub-view').hidden = true; $('#logout').hidden = true; $('#login-view').hidden = false;
       showLoginPanel(new URLSearchParams(location.search).get('view') === 'request' ? 'request' : 'signin');

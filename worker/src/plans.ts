@@ -74,7 +74,10 @@ export async function receive(env: Env, request: Request): Promise<Response> {
   if (!key || !given || !safeEqual(given, key)) throw new HttpError(401, "Wrong or missing webhook key.");
   const raw = await request.text();
   if (raw.length > 16_000) throw new HttpError(413, "That alert is too large.");
-  const p = parsePlan(raw);
+  return store(env, parsePlan(raw));
+}
+
+async function store(env: Env, p: ReturnType<typeof parsePlan>): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO session_plans (kind, symbol, side, grade, body, price, levels, created_at)
                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`)
@@ -117,4 +120,39 @@ export async function rotateWebhook(env: Env, request: Request): Promise<Respons
   const user = await requireTeam(env, request, ["owner"]);
   const key = await rotate(env, user.email);
   return json({ url: `${new URL(request.url).origin}/api/plans/webhook?key=${key}` });
+}
+
+/** POST /api/crm/plans — owner or manager posts a plan by hand (same format as the webhook). */
+export async function postPlan(env: Env, request: Request): Promise<Response> {
+  await requireTeam(env, request, ["owner", "manager"]);
+  const raw = await request.text();
+  if (raw.length > 16_000) throw new HttpError(413, "That plan is too large.");
+  const p = parsePlan(raw);
+  if (p.kind === "note" && !raw.trim().startsWith("{")) throw new HttpError(400, "Send the plan as JSON.");
+  return store(env, p);
+}
+
+/**
+ * GET /api/plans/teaser — public homepage teaser: the latest plan per symbol with its bias and
+ * picture shape, but never the prices or the copy-paste text (those stay in the Member Hub).
+ * Levels are sent as positions 0–100 on the plan's own scale.
+ */
+export async function teaser(env: Env): Promise<Response> {
+  const rows = await env.DB.prepare(
+    `SELECT p.* FROM session_plans p
+     JOIN (SELECT symbol, MAX(id) AS id FROM session_plans WHERE kind IN ('daily','asia','london','ny') AND symbol != '' GROUP BY symbol) m
+       ON m.id = p.id ORDER BY p.symbol`,
+  ).all<Row>();
+  const plans = rows.results.map(r => {
+    const levels = JSON.parse(r.levels || "[]") as Level[];
+    const all = [...levels.map(l => l.price), ...(r.price ? [r.price] : [])];
+    const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+    const pos = (v: number) => Math.round(((v - lo) / span) * 1000) / 10;
+    return {
+      kind: r.kind, symbol: r.symbol, side: r.side, grade: r.grade, createdAt: r.created_at,
+      price: r.price ? pos(r.price) : null,
+      levels: levels.filter(l => l.role !== "price").map(l => ({ label: l.label.replace(/\d[\d,]{2,}(\.\d+)?|\d+\.\d+/g, "").trim() || l.role, role: l.role, price: pos(l.price) })),
+    };
+  });
+  return json({ plans }, 200, { "cache-control": "public, max-age=60" });
 }
