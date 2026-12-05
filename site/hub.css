@@ -125,10 +125,12 @@ input::placeholder,textarea::placeholder{color:#7f97b2}
 .hub-main>.muted{margin-bottom:26px}
 @media(max-width:900px){
   .hub-layout{grid-template-columns:1fr;gap:18px}
-  .hub-side{position:static;min-height:0;padding:10px;flex-direction:row;overflow-x:auto;gap:4px}
+  .hub-side{position:static;min-height:0;padding:10px;gap:4px}
   .hub-side .side-label,.side-foot{display:none}
-  .tabs.side{flex-direction:row}
-  .tabs.side button,.side-link{white-space:nowrap;width:auto;padding:10px 12px}
+  /* Phones: every tab visible (two per row), nothing hidden off the edge. */
+  .tabs.side{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+  .tabs.side button[hidden]{display:none}
+  .tabs.side button,.side-link{width:auto;padding:10px 12px;font-size:13.5px}
 }
 
 /* Daily P&L calendar */
