@@ -35,6 +35,12 @@
    * opts: { coach, mode: 'member' | 'coach', memberId, api, refresh }
    * api(path, options) is the page's JSON helper; refresh() reloads the feed.
    */
+  function postText(post, coach) {
+    const top = [post.symbol, post.side ? (post.side === 'buy' ? 'BUY' : 'SELL') : ''].filter(Boolean).join(' ');
+    const trend = TF.filter(t => post.trend && post.trend[t]).map(t => `${t} ${LABEL[post.trend[t]]}`).join(' · ');
+    return [top, trend, post.body || '', `— ${coach.name}, SkyTeam Trading Hub`].filter(Boolean).join('\n');
+  }
+
   function renderPost(post, opts) {
     const { coach, mode, api } = opts;
     const card = el('article', 'post-card'); card.style.setProperty('--accent', coach.accent || '#1f6feb');
@@ -70,7 +76,14 @@
         try { const r = await api(`/api/members/posts/${post.id}/like`, { method: 'POST' }); like.textContent = `♥ ${r.likes}`; like.classList.toggle('on', r.liked); like.setAttribute('aria-pressed', String(r.liked)); } catch { /* keep as is */ }
       });
     } else like.disabled = true;
-    bar.append(like, el('span', 'dim', `${post.commentCount} ${post.commentCount === 1 ? 'question' : 'questions'}`));
+    // Copy: symbol, side, trend per timeframe and the post text, ready to paste.
+    const copyText = postText(post, coach);
+    const copy = el('button', 'btn small ghost post-copy', 'Copy'); copy.type = 'button';
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(copyText); copy.textContent = 'Copied ✓'; } catch { copy.textContent = 'Select the text to copy'; }
+      setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+    });
+    bar.append(like, copy, el('span', 'dim', `${post.commentCount} ${post.commentCount === 1 ? 'question' : 'questions'}`));
     card.append(bar);
 
     const thread = el('div', 'post-thread');
