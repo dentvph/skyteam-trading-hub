@@ -114,7 +114,7 @@
       });
       actions.append(' ', del);
     }
-    // Any contact who isn't a member yet can be given member access once you have their VT Markets UID.
+    // Any contact who isn't a member yet can be given member access once you have their ACCM UID.
     const approve = editable && !l.is_member
       ? el('div', { className: 'approve-wrap' }, el('b', { textContent: l.source === REVIEW_SOURCE ? 'Member access request' : 'Give member access' }),
           approveForm(l, () => { loadLeads(); })) : null;
@@ -208,7 +208,7 @@
   const REVIEW_SOURCE = 'Member access request (needs review)';
   const submittedUid = notes => ((notes || '').match(/Submitted UID: ([A-Za-z0-9-]+)/) || [])[1] || '';
   function approveForm(l, onDone) {
-    const uid = el('input', { value: submittedUid(l.notes), placeholder: 'VT Markets UID', maxLength: 64 });
+    const uid = el('input', { value: submittedUid(l.notes), placeholder: 'ACCM UID', maxLength: 64 });
     const msg = el('div', { className: 'msg', role: 'alert' });
     const go = el('button', { className: 'btn small ok', textContent: 'Approve as member' });
     go.addEventListener('click', async e => {
@@ -219,8 +219,8 @@
     });
     return el('div', { className: 'approve-form', onclick: e => e.stopPropagation() },
       el('small', { textContent: submittedUid(l.notes)
-        ? 'Check the UID against VT Markets (fix it if they typed it wrong), then approve. They can sign in to the Member Hub right away.'
-        : 'Enter their VT Markets UID (check it in your VT Markets referral list), then approve. They sign in to the Member Hub with this email and a code.' }),
+        ? 'Check the UID against ACCM (fix it if they typed it wrong), then approve. They can sign in to the Member Hub right away.'
+        : 'Enter their ACCM UID (check it in your ACCM referral list), then approve. They sign in to the Member Hub with this email and a code.' }),
       el('div', { className: 'approve-row' }, uid, go), msg);
   }
 

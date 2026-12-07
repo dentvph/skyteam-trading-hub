@@ -85,10 +85,10 @@ copyReferrer.addEventListener('click', async () => {
       new Promise((_, reject) => setTimeout(() => reject(new Error('Clipboard unavailable')), 1500))
     ]);
     copyReferrer.textContent = 'Copied';
-    status.textContent = 'Referrer code copied.';
+    status.textContent = 'Invitation code copied.';
   } catch {
     referrerCode.focus();
     referrerCode.select();
-    status.textContent = 'Code selected. Copy eePfC6mw and paste it into Referrer.';
+    status.textContent = 'Code selected. Copy 1ageox and paste it into Invitation code.';
   }
 });

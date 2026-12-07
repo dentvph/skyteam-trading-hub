@@ -65,4 +65,4 @@ The member view is an educational chart-reading tool:
 - No signals are pushed to members. Session maps are shown, but alerts are not.
 - Backtest numbers are labelled as past results.
 - Keep the "education, not signals" wording when you promote the beta.
-- Check with VT Markets whether showing their MT5 prices to members is allowed. Broker data licences often limit redistribution.
+- Check with ACCM whether showing their MT5 prices to members is allowed. Broker data licences often limit redistribution.

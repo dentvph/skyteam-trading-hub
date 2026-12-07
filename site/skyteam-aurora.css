@@ -191,3 +191,9 @@ body:has(.hero) .community-entry-art{background:radial-gradient(ellipse at 80% 5
 @media(max-width:760px){body:has(.hero) .astra-hero h1{font-size:clamp(40px,10vw,61px)}.crm-entry-card,.hub-login-card{box-shadow:0 18px 40px #02081480,inset 0 1px 0 #c8e5ff18}.crm-access-page .crm-access-member>div{max-width:100%;min-width:0}.sky-calendar select{font-size:16px}}
 @media(max-width:420px){body:has(.hero) .hero-trust{flex-wrap:wrap}body:has(.hero) .registration-card{padding:20px}body:has(.hero) .registration-card h3{overflow-wrap:anywhere}body:has(.hero) .referrer-box,body:has(.hero) .referrer-box input{min-width:0}}
 @media(prefers-reduced-motion:reduce){.hub-login .hub-login-atmosphere::after,.hub-shell .hub-next::after{animation:none!important}}
+
+/* ACCM registration QR code: tap on a phone, scan from a computer. */
+.broker-qr{display:flex;flex-direction:column;align-items:center;gap:10px;margin:18px 0 20px;text-decoration:none}
+.broker-qr img{width:180px;height:180px;background:#fff;border-radius:12px;padding:6px;box-shadow:0 10px 30px #0006;transition:transform .2s}
+.broker-qr:hover img,.broker-qr:focus-visible img{transform:scale(1.03)}
+.broker-qr span{font-size:12px;color:#3d6b9e;font-weight:500}

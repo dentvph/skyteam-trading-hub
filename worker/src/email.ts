@@ -93,9 +93,9 @@ export const notices = {
   newRequest: (env: Env, request: Request, r: { name: string; email: string; uid: string; review: boolean }) =>
     sendNotice(env, `${env.OWNER_EMAILS},${env.MANAGER_EMAILS || ""}`.split(","),
       `New member request: ${r.name}${r.review ? " (needs a manual check)" : ""}`, "New Member Hub access request", [
-        `${r.name} (${r.email}) asked for member access with VT Markets UID ${r.uid}.`,
+        `${r.name} (${r.email}) asked for member access with ACCM UID ${r.uid}.`,
         r.review
           ? "Their email or UID is already on another member, so it's in Member requests under \"needs a manual check\". Check the UID, then Approve or Dismiss."
-          : "Check the UID against your VT Markets referral list, then Approve or Reject it in Member requests.",
+          : "Check the UID against your ACCM referral list, then Approve or Reject it in Member requests.",
       ], { label: "Open Member requests", url: `${site(request)}/crm` }),
 };

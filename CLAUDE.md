@@ -6,7 +6,7 @@ Owner: Dennis (dennis@skyteamtradinghub.com). Managers: jong@ and support@. Time
 ## How the site fits together
 - Cloudflare Worker (`worker/src`) + D1 (`migrations/`) + static pages (`site/`). Domain: skyteamtradinghub.com (no www yet).
 - Push to `main` → GitHub Actions runs the tests, then deploys and applies migrations.
-- **Contacts** = people from the website forms (video registration). They have **no VT Markets UID**.
+- **Contacts** = people from the website forms (video registration). They have **no ACCM UID**.
 - **Member requests** = people who asked for Member Hub access with a UID. Members sign in with an emailed 6-digit code.
 - **Beta** is a separate on/off per approved member (10 seats).
 - The Smart Terminal (Premium Beta) runs on Dennis's PC and is reached through the Cloudflare tunnel at terminal.skyteamtradinghub.com.
