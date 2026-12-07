@@ -144,6 +144,9 @@ export default {
       for (const [k, v] of Object.entries(cors)) response.headers.set(k, v);
     }
     response.headers.set("x-content-type-options", "nosniff");
+    response.headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+    response.headers.set("x-frame-options", "SAMEORIGIN");
+    response.headers.set("referrer-policy", "strict-origin-when-cross-origin");
     return response;
   },
 } satisfies ExportedHandler<Env>;

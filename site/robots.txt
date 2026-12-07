@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /crm
+Disallow: /coach
+Disallow: /api/
+
+Sitemap: https://skyteamtradinghub.com/sitemap.xml
