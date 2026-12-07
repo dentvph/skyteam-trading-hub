@@ -540,3 +540,29 @@ test('remember me: ticked = long sign-in (members 180 days, coaches 60), unticke
   assert.match(await coach('a', true), /Max-Age=5184000/);
   assert.doesNotMatch(await coach('b', false), /Max-Age/);
 });
+
+test('coaches: owner edits name and email, email clash is refused, remove deletes the coach and their posts', async () => {
+  const owner = await ownerSession();
+  const a = `edit-a-${run}@example.com`, b = `edit-b-${run}@example.com`, moved = `edit-moved-${run}@example.com`;
+  for (const [name, mail] of [['Edit A', a], ['Edit B', b]]) assert.equal((await owner('/api/crm/coaches', { method: 'POST', body: { name, email: mail } })).status, 200);
+  const find = async mail => (await owner('/api/crm/coaches')).data.coaches.find(c => c.email === mail);
+  const ca = await find(a);
+  assert.equal((await owner(`/api/crm/coaches/${ca.id}`, { method: 'PUT', body: { name: 'Edit B clash', email: b } })).status, 409, 'two coaches cannot share an email');
+  assert.equal((await owner(`/api/crm/coaches/${ca.id}`, { method: 'PUT', body: { name: 'Coach Renamed', email: moved } })).status, 200);
+  const renamed = await find(moved);
+  assert.equal(renamed.id, ca.id); assert.equal(renamed.name, 'Coach Renamed'); assert.equal(await find(a), undefined);
+  // The new email can sign in at /coach and post; the old one can't.
+  const ip = { 'cf-connecting-ip': '203.0.113.79' };
+  const oldTry = await client()('/api/coach/auth/request', { method: 'POST', body: { email: a }, headers: ip });
+  assert.equal(oldTry.data.devCode, undefined, 'old email gets no code');
+  const coach = client();
+  const req = await coach('/api/coach/auth/request', { method: 'POST', body: { email: moved }, headers: ip });
+  assert.equal((await coach('/api/coach/auth/verify', { method: 'POST', body: { challenge: req.data.challenge, code: req.data.devCode }, headers: ip })).status, 200);
+  assert.equal((await coach('/api/coach/posts', { method: 'POST', body: { body: 'Post that will be removed', symbol: 'XAUUSD', side: 'buy' } })).status, 200);
+  assert.equal((await find(moved)).posts, 1);
+  // Only the owner can edit or remove.
+  assert.equal((await coach(`/api/crm/coaches/${ca.id}`, { method: 'DELETE' })).status, 403);
+  assert.equal((await owner(`/api/crm/coaches/${ca.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal(await find(moved), undefined);
+  assert.ok([401, 403].includes((await coach('/api/coach/me')).status), 'removed coach is locked out of the studio');
+});
