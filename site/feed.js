@@ -35,10 +35,13 @@
    * opts: { coach, mode: 'member' | 'coach', memberId, api, refresh }
    * api(path, options) is the page's JSON helper; refresh() reloads the feed.
    */
+  // Shown under every coach post and added to copied text, so it travels with the idea.
+  const DISCLAIMER = 'Educational trade idea, not financial advice. Markets move fast: levels, direction and timing can change or be cancelled without notice. Trade at your own risk, always use a stop loss, and only risk money you can afford to lose.';
+
   function postText(post, coach) {
     const top = [post.symbol, post.side ? (post.side === 'buy' ? 'BUY' : 'SELL') : ''].filter(Boolean).join(' ');
     const trend = TF.filter(t => post.trend && post.trend[t]).map(t => `${t} ${LABEL[post.trend[t]]}`).join(' · ');
-    return [top, trend, post.body || '', `— ${coach.name}, SkyTeam Trading Hub`].filter(Boolean).join('\n');
+    return [top, trend, post.body || '', `— ${coach.name}, SkyTeam Trading Hub`].filter(Boolean).join('\n') + `\n\n⚠ ${DISCLAIMER}`;
   }
 
   function renderPost(post, opts) {
@@ -84,7 +87,7 @@
       setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
     });
     bar.append(like, copy, el('span', 'dim', `${post.commentCount} ${post.commentCount === 1 ? 'question' : 'questions'}`));
-    card.append(bar);
+    card.append(el('p', 'post-disclaimer', `⚠ ${DISCLAIMER}`), bar);
 
     const thread = el('div', 'post-thread');
     for (const c of post.comments || []) {

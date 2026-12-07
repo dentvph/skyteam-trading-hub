@@ -163,3 +163,17 @@ body:has(.hero) .plans-teaser .silver-text{background:linear-gradient(105deg,#1f
 @media (max-width:900px){.why-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.why-grid{grid-template-columns:1fr}.why-story{padding:26px 22px}}
 body:has(.hero) .why-skyteam .why-head .eyebrow{color:var(--lt-blue)!important}
+/* Readability: dark-theme colours that were too faint on the light theme (WCAG 4.5:1) */
+body:has(.hero) .registration-steps li>span{color:#3d6590;border-color:#9fb6d0}
+body:has(.hero) .registration-steps p strong,body:has(.hero) .registration-card-top>span{color:#1a56b8}
+body:has(.hero) .registration-card-top>span{color:#4d5d74}
+body:has(.hero) #copy-referrer{color:#1a56b8;border-color:#7aa6dc;font-weight:600}
+body:has(.hero) .registration-followup a,body:has(.hero) .education-note strong{color:#1755c4}
+body:has(.hero) .teaser-note,body:has(.hero) .small-note,body:has(.hero) #brief-status{color:#53637a!important}
+body:has(.hero) .market-tabs button{color:#3f5672}
+body:has(.hero) .market-tabs button[aria-selected="true"]{color:#fff}
+body:has(.hero) #market-source{color:#1755c4}
+body:has(.hero) #brief-refresh{color:#1a56b8;border-color:#7aa6dc}
+body:has(.hero) .registration-followup .text-link,body:has(.hero) .education-note>span>strong{color:#1550b8!important}
+body:has(.hero) .teaser-time{color:#53637a!important}
+body:has(.hero) .teaser-grade{color:#7a5400}
