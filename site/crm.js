@@ -393,8 +393,33 @@
           if (c.active && !confirm(`Turn off ${c.name}? Their page and posts disappear from the Member Hub.`)) return;
           try { await api(`/api/crm/coaches/${c.id}`, { method: 'POST', body: { active: !c.active } }); loadCoachesAdmin(); } catch (err) { alert(err.message); }
         });
-        return el('tr', {}, el('td', {}, el('b', { textContent: c.name }), el('small', { textContent: c.email })), el('td', { textContent: String(c.posts) }),
-          el('td', {}, el('span', { className: `pill ${c.active ? 'approved' : 'revoked'}`, textContent: c.active ? 'active' : 'off' })), el('td', {}, toggle));
+        const edit = el('button', { className: 'btn small ghost', textContent: 'Edit' });
+        const remove = el('button', { className: 'btn small danger ghost', textContent: 'Remove' });
+        remove.addEventListener('click', async () => {
+          const posts = Number(c.posts) ? ` and delete their ${c.posts} post${c.posts == 1 ? '' : 's'} (with likes, questions and images)` : '';
+          if (!confirm(`Remove ${c.name} (${c.email})${posts}? This can't be undone. To hide them for now, use Turn off instead.`)) return;
+          try { await api(`/api/crm/coaches/${c.id}`, { method: 'DELETE' }); loadCoachesAdmin(); } catch (err) { alert(err.message); }
+        });
+        const who = el('td', {}, el('b', { textContent: c.name }), el('small', { textContent: c.email }));
+        const actions = el('div', { className: 'row-actions' }, edit, toggle, remove);
+        const row = el('tr', {}, who, el('td', { textContent: String(c.posts) }),
+          el('td', {}, el('span', { className: `pill ${c.active ? 'approved' : 'revoked'}`, textContent: c.active ? 'active' : 'off' })), el('td', {}, actions));
+        edit.addEventListener('click', () => {
+          const name = el('input', { value: c.name, maxLength: 80, ariaLabel: 'Coach name' });
+          const mail = el('input', { value: c.email, type: 'email', maxLength: 254, ariaLabel: 'Coach email' });
+          const msg = el('div', { className: 'msg', role: 'alert' });
+          const save = el('button', { className: 'btn small', textContent: 'Save' });
+          const cancel = el('button', { className: 'btn small ghost', textContent: 'Cancel' });
+          who.replaceChildren(el('div', { className: 'coach-edit' }, name, mail, el('small', { className: 'dim', textContent: 'Changing the email changes where their sign-in code goes. Their posts stay.' }), msg));
+          actions.replaceChildren(save, cancel);
+          cancel.addEventListener('click', loadCoachesAdmin);
+          save.addEventListener('click', async () => {
+            try { await api(`/api/crm/coaches/${c.id}`, { method: 'PUT', body: { name: name.value, email: mail.value } }); loadCoachesAdmin(); }
+            catch (err) { say(msg, err.message); }
+          });
+          name.focus();
+        });
+        return row;
       }));
     } catch (err) { body.replaceChildren(el('tr', {}, el('td', { colSpan: 4 }, el('p', { className: 'msg error', textContent: err.message })))); }
   }

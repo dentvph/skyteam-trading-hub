@@ -63,6 +63,38 @@ export async function setCoachActive(env: Env, request: Request, id: number): Pr
   return json({ ok: true, active: !!active });
 }
 
+/** Owner edits a coach's name and sign-in email. Posts stay with the coach. */
+export async function updateCoachAdmin(env: Env, request: Request, id: number): Promise<Response> {
+  await requireTeam(env, request, ["owner"]);
+  const body = await readJson(request);
+  const address = email(body.email);
+  const name = str(body.name, "Coach name", { min: 2, max: 80, required: true });
+  const clash = await env.DB.prepare("SELECT id FROM coaches WHERE email = ?1 AND id != ?2").bind(address, id).first();
+  if (clash) throw new HttpError(409, "Another coach already uses that email.");
+  const row = await env.DB.prepare("UPDATE coaches SET name = ?1, email = ?2 WHERE id = ?3 RETURNING id").bind(name, address, id).first();
+  if (!row) throw new HttpError(404, "Coach not found.");
+  return json({ ok: true });
+}
+
+/** Owner removes a coach for good: their posts, likes, questions and uploaded files go too. */
+export async function deleteCoachAdmin(env: Env, request: Request, id: number): Promise<Response> {
+  await requireTeam(env, request, ["owner"]);
+  const coach = await env.DB.prepare("SELECT id FROM coaches WHERE id = ?1").bind(id).first();
+  if (!coach) throw new HttpError(404, "Coach not found.");
+  const files = await env.DB.prepare("SELECT key FROM media WHERE coach_id = ?1").bind(id).all<{ key: string }>();
+  const posts = "SELECT id FROM coach_posts WHERE coach_id = ?1";
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM post_likes WHERE post_id IN (${posts})`).bind(id),
+    env.DB.prepare(`DELETE FROM post_comments WHERE post_id IN (${posts})`).bind(id),
+    env.DB.prepare("DELETE FROM coach_posts WHERE coach_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM media WHERE coach_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM coaches WHERE id = ?1").bind(id),
+  ]);
+  const keys = files.results.map((f) => f.key);
+  if (keys.length && env.MEDIA) await env.MEDIA.delete(keys).catch(() => {});
+  return json({ ok: true });
+}
+
 // ---------- Coach sign-in (/coach) ----------
 
 async function activeCoachByEmail(env: Env, address: string): Promise<Coach | null> {

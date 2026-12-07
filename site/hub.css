@@ -233,3 +233,8 @@ td .pill.approved{margin-left:6px}
   .topbar nav{flex-wrap:wrap;gap:8px 16px;width:100%}
   .topbar nav a,.topbar nav span{white-space:nowrap}
 }
+
+/* CRM coach rows: inline edit and action buttons */
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.coach-edit{display:grid;gap:6px;max-width:340px}
+.coach-edit input{width:100%}
