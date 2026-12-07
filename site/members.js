@@ -48,7 +48,7 @@
     e.preventDefault();
     const done = busy($('#code-submit'), 'Checking…');
     try {
-      await api('/api/members/auth/verify', { method: 'POST', body: { challenge, code: new FormData(e.target).get('code') } });
+      await api('/api/members/auth/verify', { method: 'POST', body: { challenge, code: new FormData(e.target).get('code'), remember: e.target.remember.checked } });
       await boot();
     } catch (err) { say($('#code-msg'), err.message); }
     finally { done(); }
@@ -386,6 +386,7 @@
       const { member } = await api('/api/members/me');
       $('#hello').textContent = `Welcome back, ${member.name.split(' ')[0]}.`;
       $('#beta-tab').hidden = !member.beta;
+      $('#coach-link').hidden = !member.isCoach;
       if (member.beta && !member.terminalReady) say($('#beta-msg'), 'The Smart Terminal is being switched on. The button will work as soon as it is live.', 'info');
       $('#login-view').hidden = true; $('#hub-view').hidden = false; $('#logout').hidden = false;
       resetForm($('#pretrade-form')); resetForm($('#review-form'));

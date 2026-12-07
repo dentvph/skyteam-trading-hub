@@ -15,7 +15,7 @@
 <div class="wrap">
   <header class="topbar">
     <a class="brand" href="/"><img src="/assets/sky-logo.png" alt="" width="42" height="42"><span><b>SKY TEAM</b><small>COACH STUDIO</small></span></a>
-    <nav><span class="dim" id="who"></span><button class="btn small ghost" id="logout" hidden>Sign out</button></nav>
+    <nav><a href="/members">Member Hub</a><span class="dim" id="who"></span><button class="btn small ghost" id="logout" hidden>Sign out</button></nav>
   </header>
 
   <main id="login-view" class="login" hidden>
@@ -35,6 +35,7 @@
         <div class="msg info" id="code-info"></div>
         <div class="msg" id="code-msg" role="alert"></div>
         <label>6-digit code<input name="code" class="code-input" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <label class="check remember"><input type="checkbox" name="remember" checked><span>Remember me on this device<small>Stay signed in for 60 days, no new code needed. Untick on a shared or public computer.</small></span></label>
         <button class="btn wide" id="code-submit">Sign in →</button>
         <p class="footnote"><button type="button" class="link" id="code-restart">Use a different email</button> · Codes expire in 10 minutes.</p>
       </form>

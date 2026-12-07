@@ -6,6 +6,10 @@ import {
 export type Kind = "member" | "team";
 export const COOKIE: Record<Kind, string> = { member: "sky_member", team: "sky_team" };
 const SESSION_DAYS: Record<Kind, number> = { member: 30, team: 7 };
+/** "Remember me on this device" (members and coaches): stay signed in this long without a new code. */
+export const REMEMBER_DAYS = { member: 180, coach: 60 } as const;
+/** Not remembered: the cookie ends when the browser closes, and the session can't outlive 1 day. */
+const SHORT_SESSION_DAYS = 1;
 const CODE_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 
@@ -66,14 +70,18 @@ export async function verifyChallenge(env: Env, kind: Kind, challenge: string, c
   return row.subject!;
 }
 
-export async function createSession(env: Env, request: Request, kind: Kind, subject: string, body: unknown): Promise<Response> {
+export async function createSession(
+  env: Env, request: Request, kind: Kind, subject: string, body: unknown,
+  remember?: { days: number } | false,
+): Promise<Response> {
   const token = randomToken(32);
-  const days = SESSION_DAYS[kind];
+  // undefined = the old fixed length (CRM); { days } = remembered; false = browser-session only.
+  const days = remember === undefined ? SESSION_DAYS[kind] : remember ? remember.days : SHORT_SESSION_DAYS;
   await env.DB.prepare(
     "INSERT INTO sessions (token_hash, kind, subject, expires_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
   ).bind(await sha256(token), kind, subject, Date.now() + days * 86_400_000, nowIso()).run();
   const secure = new URL(request.url).protocol === "https:";
-  return json(body, 200, { "set-cookie": cookie(COOKIE[kind], token, days * 86_400, secure) });
+  return json(body, 200, { "set-cookie": cookie(COOKIE[kind], token, remember === false ? null : days * 86_400, secure) });
 }
 
 export async function endSession(env: Env, request: Request, kind: Kind): Promise<Response> {
