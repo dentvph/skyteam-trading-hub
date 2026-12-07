@@ -1,4 +1,4 @@
-import { createSession, requireMember, requireTeam, sessionSubject, startChallenge, verifyChallenge } from "./auth";
+import { REMEMBER_DAYS, createSession, requireMember, requireTeam, sessionSubject, startChallenge, verifyChallenge } from "./auth";
 import { Env, HttpError, clientIp, email, json, nowIso, randomToken, rateLimit, readJson, safeEqual, str, text } from "./util";
 
 /**
@@ -82,7 +82,8 @@ export async function coachAuthVerify(env: Env, request: Request): Promise<Respo
   await rateLimit(env, `coach-verify:${clientIp(request)}`, 20, 900);
   const body = await readJson(request);
   const subject = await verifyChallenge(env, "team", String(body.challenge || ""), String(body.code || "").trim());
-  return createSession(env, request, "team", subject, { ok: true });
+  const remember = body.remember === false ? false : { days: REMEMBER_DAYS.coach };
+  return createSession(env, request, "team", subject, { ok: true }, remember);
 }
 
 async function requireCoach(env: Env, request: Request): Promise<Coach> {

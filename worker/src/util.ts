@@ -141,8 +141,10 @@ export function getCookie(request: Request, name: string): string | null {
   return null;
 }
 
-export function cookie(name: string, value: string, maxAgeSeconds: number, secure: boolean): string {
-  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure ? "; Secure" : ""}`;
+/** maxAgeSeconds null = a browser-session cookie (deleted when the browser closes). */
+export function cookie(name: string, value: string, maxAgeSeconds: number | null, secure: boolean): string {
+  const age = maxAgeSeconds === null ? "" : `; Max-Age=${maxAgeSeconds}`;
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax${age}${secure ? "; Secure" : ""}`;
 }
 
 export function ownerEmails(env: Env): string[] {

@@ -176,6 +176,7 @@ test('owner can add an already-approved member (migration path)', async () => {
   const member = client();
   await signIn(member, 'member', `moved-${run}@example.com`);
   assert.equal((await member('/api/members/me')).data.member.uid, uid);
+  assert.equal((await member('/api/members/me')).data.member.isCoach, false, 'regular member: no Coach Studio link');
 });
 
 test('premium beta: owner-only seats, max 10, signed terminal hand-off, revoke frees the seat', async () => {
@@ -438,6 +439,13 @@ test('coaches: owner adds a coach, coach posts with media, members like and ask,
   const me = await coach('/api/coach/me');
   assert.equal(me.status, 200); assert.equal(me.data.name, 'Coach Test'); assert.ok(me.data.webhookUrl.includes('/api/coach/webhook?key='));
   assert.equal((await coach('/api/crm/leads')).status, 403, 'a coach is not a CRM user');
+  // A coach who is also a member sees the Coach Studio link in the hub; other members don't.
+  const both = client();
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Coach Member', email: coachEmail, uid: `CM${run}`.toUpperCase() } })).status, 200);
+  const ip = { 'cf-connecting-ip': '203.0.113.78' }; // own address: earlier tests used up the shared code limit
+  const breq = await both('/api/members/auth/request', { method: 'POST', body: { identifier: coachEmail }, headers: ip });
+  assert.equal((await both('/api/members/auth/verify', { method: 'POST', body: { challenge: breq.data.challenge, code: breq.data.devCode }, headers: ip })).status, 200);
+  assert.equal((await both('/api/members/me')).data.member.isCoach, true);
 
   // Upload: raw body with its content type.
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
@@ -503,3 +511,32 @@ async function rawPost(call, path, body, type) {
   const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': type, cookie: call.cookieHeader(), origin: BASE }, body });
   return { status: r.status, data: await r.json().catch(() => ({})) };
 }
+
+test('remember me: ticked = long sign-in (members 180 days, coaches 60), unticked = ends with the browser', async () => {
+  const owner = await ownerSession();
+  const verify = async (base, body, remember) => {
+    const c = client();
+    const headers = { 'cf-connecting-ip': '203.0.113.77' }; // own address: earlier tests used up the shared code limit
+    const req = await c(`/api/${base}/auth/request`, { method: 'POST', body, headers });
+    assert.ok(req.data.devCode, JSON.stringify(req.data));
+    const ver = await c(`/api/${base}/auth/verify`, { method: 'POST', headers, body: { challenge: req.data.challenge, code: req.data.devCode, ...(remember === undefined ? {} : { remember }) } });
+    assert.equal(ver.status, 200, JSON.stringify(ver.data));
+    assert.equal((await c(base === 'members' ? '/api/members/me' : '/api/coach/me')).status, 200, 'signed in');
+    return ver.headers.getSetCookie().join(';');
+  };
+  const member = async (tag, remember) => {
+    const mail = `remember-${tag}-${run}@example.com`;
+    assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Remember Me', email: mail, uid: `REM${tag}${run}`.toUpperCase() } })).status, 200);
+    return verify('members', { identifier: mail }, remember);
+  };
+  const coach = async (tag, remember) => {
+    const mail = `remember-coach-${tag}-${run}@example.com`;
+    assert.equal((await owner('/api/crm/coaches', { method: 'POST', body: { name: 'Remember Coach', email: mail } })).status, 200);
+    return verify('coach', { email: mail }, remember);
+  };
+  assert.match(await member('a', true), /Max-Age=15552000/);
+  assert.match(await member('b', undefined), /Max-Age=15552000/, 'older pages without the box stay remembered');
+  assert.doesNotMatch(await member('c', false), /Max-Age/);
+  assert.match(await coach('a', true), /Max-Age=5184000/);
+  assert.doesNotMatch(await coach('b', false), /Max-Age/);
+});

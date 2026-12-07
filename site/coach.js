@@ -28,7 +28,7 @@
   });
   $('#code-form').addEventListener('submit', async e => {
     e.preventDefault(); const done = busy($('#code-submit'), 'Checking…');
-    try { await api('/api/coach/auth/verify', { method: 'POST', body: { challenge, code: new FormData(e.target).get('code') } }); await boot(); }
+    try { await api('/api/coach/auth/verify', { method: 'POST', body: { challenge, code: new FormData(e.target).get('code'), remember: e.target.remember.checked } }); await boot(); }
     catch (err) { say($('#code-msg'), err.message); } finally { done(); }
   });
   $('#code-restart').addEventListener('click', () => { challenge = null; $('#code-form').reset(); $('#code-form').hidden = true; $('#email-form').hidden = false; });

@@ -1,5 +1,5 @@
 import { notices } from "./email";
-import { createSession, endSession, requireMember, sessionSubject, startChallenge, verifyChallenge } from "./auth";
+import { REMEMBER_DAYS, createSession, endSession, requireMember, sessionSubject, startChallenge, verifyChallenge } from "./auth";
 import { betaStatus } from "./beta";
 import { Env, HttpError, clientIp, email, json, nowIso, rateLimit, readJson, str, text } from "./util";
 
@@ -79,14 +79,17 @@ export async function memberAuthVerify(env: Env, request: Request): Promise<Resp
   await rateLimit(env, `member-verify:${clientIp(request)}`, 20, 900);
   const body = await readJson(request);
   const subject = await verifyChallenge(env, "member", String(body.challenge || ""), String(body.code || "").trim());
-  return createSession(env, request, "member", subject, { ok: true });
+  const remember = body.remember === false ? false : { days: REMEMBER_DAYS.member };
+  return createSession(env, request, "member", subject, { ok: true }, remember);
 }
 
 export const memberLogout = (env: Env, request: Request) => endSession(env, request, "member");
 
 export async function memberMe(env: Env, request: Request): Promise<Response> {
   const m = await requireMember(env, request);
-  return json({ member: { name: m.name, email: m.email, uid: m.vt_uid, ...(await betaStatus(env, m.id)) } });
+  // Members who are also active coaches get a "Coach Studio" link in the hub.
+  const coach = await env.DB.prepare("SELECT 1 FROM coaches WHERE email = ?1 AND active = 1").bind(String(m.email).toLowerCase()).first();
+  return json({ member: { name: m.name, email: m.email, uid: m.vt_uid, isCoach: !!coach, ...(await betaStatus(env, m.id)) } });
 }
 
 // ---- Journal (pre-trade checklist + after-the-decision review) ----
