@@ -11,7 +11,7 @@ export async function accessRequest(env: Env, request: Request): Promise<Respons
   if (body.consent !== true) throw new HttpError(400, "Please confirm the consent box.");
   const name = str(body.name, "Name", { min: 2, max: 120, required: true });
   const address = email(body.email);
-  const uid = str(body.uid, "VT Markets UID", { min: 3, max: 64, required: true });
+  const uid = str(body.uid, "ACCM UID", { min: 3, max: 64, required: true });
   if (!UID.test(uid)) throw new HttpError(400, "Your UID should only contain letters, numbers or dashes.");
   // Anti-spam: only complete requests count. 10 per hour from one connection, 3 per hour for one email.
   // The team (signed in to the CRM in the same browser) can test without hitting the connection limit.

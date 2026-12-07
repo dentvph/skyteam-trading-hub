@@ -215,7 +215,7 @@ export async function addMember(env: Env, request: Request): Promise<Response> {
   const body = await readJson(request);
   const name = str(body.name, "Name", { min: 2, max: 120, required: true });
   const address = email(body.email);
-  const uid = str(body.uid, "VT Markets UID", { min: 3, max: 64, required: true });
+  const uid = str(body.uid, "ACCM UID", { min: 3, max: 64, required: true });
   const now = nowIso();
   try {
     await env.DB.prepare(
@@ -235,7 +235,7 @@ export async function approveLead(env: Env, request: Request, id: number): Promi
   const body = await readJson(request);
   const lead = await env.DB.prepare("SELECT id, name, email, notes FROM leads WHERE id = ?1").bind(id).first<{ id: number; name: string; email: string; notes: string }>();
   if (!lead) throw new HttpError(404, "Contact not found.");
-  const uid = str(body.uid, "VT Markets UID", { min: 3, max: 64, required: true });
+  const uid = str(body.uid, "ACCM UID", { min: 3, max: 64, required: true });
   if (!/^[A-Za-z0-9-]{3,64}$/.test(uid)) throw new HttpError(400, "The UID should only contain letters, numbers or dashes.");
   const address = email(lead.email);
   const taken = await env.DB.prepare("SELECT email, vt_uid, status FROM members WHERE email = ?1 OR vt_uid = ?2")
