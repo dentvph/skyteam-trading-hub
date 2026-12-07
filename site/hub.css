@@ -223,3 +223,13 @@ td .pill.approved{margin-left:6px}
 .plan-text{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;line-height:1.5;margin:0 0 10px;padding:12px;border-radius:10px;background:rgba(0,0,0,.22);overflow-x:auto}
 .plan-triggers h3{margin:6px 0 0}
 .plan-triggers .plan-card{border-color:#f0b429}
+
+/* Coach Studio shortcut for members who are coaches. */
+.side-link.coach-side{color:var(--accent,#1f6feb);font-weight:600}
+.side-link[hidden]{display:none}
+/* Phones: top-bar links wrap onto their own line instead of squashing. */
+@media (max-width:640px){
+  .topbar{flex-wrap:wrap;row-gap:10px}
+  .topbar nav{flex-wrap:wrap;gap:8px 16px;width:100%}
+  .topbar nav a,.topbar nav span{white-space:nowrap}
+}
