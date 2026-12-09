@@ -31,8 +31,12 @@
     try { await api('/api/coach/auth/verify', { method: 'POST', body: { challenge, code: new FormData(e.target).get('code'), remember: e.target.remember.checked } }); await boot(); }
     catch (err) { say($('#code-msg'), err.message); } finally { done(); }
   });
+  $('#show-coach-email').addEventListener('click', () => { $('#email-form').hidden = false; $('#show-coach-email').closest('p').hidden = true; });
   $('#code-restart').addEventListener('click', () => { challenge = null; $('#code-form').reset(); $('#code-form').hidden = true; $('#email-form').hidden = false; });
-  $('#logout').addEventListener('click', async () => { await api('/api/crm/logout', { method: 'POST' }).catch(() => {}); location.reload(); });
+  $('#logout').addEventListener('click', async () => {
+    await Promise.all([api('/api/crm/logout', { method: 'POST' }).catch(() => {}), api('/api/members/logout', { method: 'POST' }).catch(() => {})]);
+    location.reload();
+  });
 
   // ---------- Tabs ----------
   function showTab(name) {

@@ -75,6 +75,7 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/crm/leads/:id/approve", (env, req, _c, id) => crm.approveLead(env, req, id)],
   ["POST", "/api/crm/members/:id", (env, req, _c, id) => crm.reviewMember(env, req, id)],
   ["POST", "/api/crm/members/:id/beta", (env, req, _c, id) => beta.setBeta(env, req, id)],
+  ["POST", "/api/crm/members/:id/coach", (env, req, _c, id) => coaches.setMemberCoach(env, req, id)],
   ["GET", "/api/crm/team", (env, req) => crm.listTeam(env, req)],
   ["POST", "/api/crm/team", (env, req) => crm.saveTeam(env, req)],
   ["DELETE", "/api/crm/team", (env, req) => crm.removeTeam(env, req)],

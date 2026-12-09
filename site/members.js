@@ -38,7 +38,7 @@
       const res = await api('/api/members/auth/request', { method: 'POST', body: { identifier } });
       challenge = res.challenge;
       $('#identifier-form').hidden = true; $('#code-form').hidden = false;
-      say($('#code-info'), 'If that email or UID belongs to an approved member, a 6-digit code is on its way to the approved email. Check spam too.', 'info');
+      say($('#code-info'), 'A 6-digit code is on its way to your approved email. It can take a minute: check Spam and Promotions too.', 'info');
       if (res.devCode) say($('#code-msg'), `Test mode code: ${res.devCode}`, 'ok');
       $('#code-form [name=code]').focus();
     } catch (err) { say($('#signin-msg'), err.message); }
@@ -387,6 +387,8 @@
       $('#hello').textContent = `Welcome back, ${member.name.split(' ')[0]}.`;
       $('#beta-tab').hidden = !member.beta;
       $('#coach-link').hidden = $('#coach-side').hidden = !member.isCoach;
+      // Came from Coach Studio's sign-in button: go straight back once signed in.
+      if (member.isCoach && new URLSearchParams(location.search).get('next') === 'coach') { location.replace('/coach'); return; }
       if (member.beta && !member.terminalReady) say($('#beta-msg'), 'The Smart Terminal is being switched on. The button will work as soon as it is live.', 'info');
       $('#login-view').hidden = true; $('#hub-view').hidden = false; $('#logout').hidden = false;
       resetForm($('#pretrade-form')); resetForm($('#review-form'));

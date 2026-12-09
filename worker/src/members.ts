@@ -68,11 +68,23 @@ export async function memberAuthRequest(env: Env, request: Request): Promise<Res
   const body = await readJson(request);
   const identifier = str(body.identifier, "Email or UID", { min: 3, max: 254, required: true });
   const isEmail = identifier.includes("@");
-  const member = await env.DB.prepare(
-    `SELECT id, name, email FROM members WHERE status = 'approved' AND ${isEmail ? "email = ?1" : "vt_uid = ?1"}`,
-  ).bind(isEmail ? identifier.toLowerCase() : identifier).first<{ id: number; name: string; email: string }>();
-  if (member) await rateLimit(env, `member-code:${member.id}`, 4, 900);
-  return startChallenge(env, "member", member ? String(member.id) : null, member?.email ?? null, member?.name ?? "");
+  // Emails are stored lowercase; UIDs are matched ignoring capitals and spaces.
+  const where = isEmail ? "email = ?1" : "UPPER(REPLACE(vt_uid, ' ', '')) = ?1";
+  const key = isEmail ? identifier.toLowerCase() : identifier.replace(/\s+/g, "").toUpperCase();
+  const found = await env.DB.prepare(`SELECT id, name, email, status FROM members WHERE ${where}`)
+    .bind(key).all<{ id: number; name: string; email: string; status: string }>();
+  const member = found.results.find((m) => m.status === "approved");
+  if (!member) {
+    // No silent dead end: say why no code is coming, so real members can fix it themselves.
+    await rateLimit(env, `member-code-miss:${clientIp(request)}`, 15, 900);
+    const statuses = found.results.map((m) => m.status);
+    const what = isEmail ? "email" : "UID";
+    if (statuses.includes("pending")) throw new HttpError(403, "Your Member Hub request is still waiting for approval. You'll get an email as soon as Dennis or Coach Jong approves it.");
+    if (statuses.length) throw new HttpError(403, "Member Hub access for this account is switched off. Message SkyTeam on Facebook or email support@skyteamtradinghub.com.");
+    throw new HttpError(404, `We couldn't find an approved member with that ${what}. Use the email you registered with (or your ACCM UID), check the spelling, or tap "Request access".`);
+  }
+  await rateLimit(env, `member-code:${member.id}`, 4, 900);
+  return startChallenge(env, "member", String(member.id), member.email, member.name);
 }
 
 export async function memberAuthVerify(env: Env, request: Request): Promise<Response> {
