@@ -1,0 +1,22 @@
+{
+  "name": "SkyTeam Trading Hub",
+  "short_name": "SkyTeam",
+  "description": "Learn first. Trade responsibly. Coach posts, session plans, checklist and journal.",
+  "id": "/members",
+  "start_url": "/members?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060e1e",
+  "theme_color": "#060e1e",
+  "categories": ["education", "finance"],
+  "icons": [
+    { "src": "/assets/app-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/app-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Coach posts", "url": "/members?tab=coaches", "icons": [{ "src": "/assets/app-icon-192.png", "sizes": "192x192" }] },
+    { "name": "Session plans", "url": "/members?tab=plans", "icons": [{ "src": "/assets/app-icon-192.png", "sizes": "192x192" }] }
+  ]
+}

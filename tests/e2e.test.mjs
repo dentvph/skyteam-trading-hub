@@ -624,3 +624,82 @@ test('coach feed: members search posts by symbol (MGC, MNQ or any typed symbol)'
   assert.deepEqual(await only('M'), ['MGC', 'MNQ'], 'search matches the start of the symbol');
   assert.equal((await only('')).length, 3, 'empty search shows everything');
 });
+
+test('coach-post alerts: member switches on, a coach post arrives encrypted and signed; off stops it; dead devices are removed', async () => {
+  const { createServer } = await import('node:http');
+  const nodeCrypto = await import('node:crypto');
+  const received = [];
+  let reply = 201;
+  const srv = createServer((req, res) => { const parts = []; req.on('data', c => parts.push(c)); req.on('end', () => { received.push({ url: req.url, headers: req.headers, body: Buffer.concat(parts) }); res.writeHead(reply); res.end(); }); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  try {
+    // The member's "device": a P-256 key pair + auth secret, like a browser makes.
+    const ecdh = nodeCrypto.createECDH('prime256v1'); ecdh.generateKeys();
+    const authSecret = nodeCrypto.randomBytes(16);
+    const subscription = { endpoint: `http://127.0.0.1:${port}/push/device-${run}`, keys: { p256dh: ecdh.getPublicKey().toString('base64url'), auth: authSecret.toString('base64url') } };
+    const decrypt = buf => {
+      const salt = buf.subarray(0, 16), idlen = buf[20], asPub = buf.subarray(21, 21 + idlen), ct = buf.subarray(21 + idlen);
+      const shared = ecdh.computeSecret(asPub);
+      const ikm = Buffer.from(nodeCrypto.hkdfSync('sha256', shared, authSecret, Buffer.concat([Buffer.from('WebPush: info\0'), ecdh.getPublicKey(), asPub]), 32));
+      const cek = Buffer.from(nodeCrypto.hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16));
+      const nonce = Buffer.from(nodeCrypto.hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12));
+      const d = nodeCrypto.createDecipheriv('aes-128-gcm', cek, nonce); d.setAuthTag(ct.subarray(ct.length - 16));
+      const plain = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]);
+      return JSON.parse(plain.subarray(0, plain.lastIndexOf(2)).toString());
+    };
+
+    const owner = await ownerSession();
+    const ip = { 'cf-connecting-ip': '203.0.113.84' };
+    const signIn = async (mail, name, uid) => {
+      assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name, email: mail, uid } })).status, 200);
+      const c = client();
+      const r = await c('/api/members/auth/request', { method: 'POST', body: { identifier: mail }, headers: ip });
+      assert.equal((await c('/api/members/auth/verify', { method: 'POST', body: { challenge: r.data.challenge, code: r.data.devCode }, headers: ip })).status, 200);
+      return c;
+    };
+    const member = await signIn(`alerts-${run}@example.com`, 'Alert Member', `ALR${run}`.toUpperCase());
+    const coachMail = `alerts-coach-${run}@example.com`;
+    const coach = await signIn(coachMail, 'Coach Alert', `ALC${run}`.toUpperCase());
+    const cid = (await owner('/api/crm/members')).data.members.find(m => m.email === coachMail).id;
+    assert.equal((await owner(`/api/crm/members/${cid}/coach`, { method: 'POST', body: { on: true } })).status, 200);
+
+    const key = (await member('/api/members/push/key')).data.key;
+    assert.ok(key && key.length === 87, 'server has a VAPID public key');
+    assert.equal((await client()('/api/members/push/subscribe', { method: 'POST', body: { subscription } })).status, 401, 'members only');
+    assert.equal((await member('/api/members/push/subscribe', { method: 'POST', body: { subscription } })).status, 200);
+
+    const waitFor = async n => { for (let i = 0; i < 40 && received.length < n; i++) await new Promise(r => setTimeout(r, 100)); };
+    assert.equal((await coach('/api/coach/posts', { method: 'POST', body: { body: 'MGC buy the pullback 4152-4155', symbol: 'MGC', side: 'buy' } })).status, 200);
+    await waitFor(1);
+    assert.equal(received.length, 1, 'one alert sent');
+    const got = received[0];
+    assert.equal(got.headers['content-encoding'], 'aes128gcm');
+    // VAPID: JWT signed with the server key, audience = push service origin.
+    const [, token, k] = got.headers.authorization.match(/^vapid t=([^,]+), k=(.+)$/);
+    assert.equal(k, key);
+    const [h, c, sig] = token.split('.');
+    assert.equal(JSON.parse(Buffer.from(c, 'base64url')).aud, `http://127.0.0.1:${port}`);
+    const pub = nodeCrypto.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: Buffer.from(key, 'base64url').subarray(1, 33).toString('base64url'), y: Buffer.from(key, 'base64url').subarray(33).toString('base64url') }, format: 'jwk' });
+    assert.ok(nodeCrypto.verify('sha256', Buffer.from(`${h}.${c}`), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')), 'VAPID signature valid');
+    const msg = decrypt(got.body);
+    assert.equal(msg.title, '🎙 Coach Alert · MGC BUY');
+    assert.match(msg.body, /pullback 4152-4155/);
+    assert.match(msg.url, /^\/members\?tab=coaches#post-\d+$/);
+
+    // Off: no more alerts for this device.
+    assert.equal((await member('/api/members/push/unsubscribe', { method: 'POST', body: { endpoint: subscription.endpoint } })).status, 200);
+    await coach('/api/coach/posts', { method: 'POST', body: { body: 'second post', symbol: 'MNQ' } });
+    await new Promise(r => setTimeout(r, 1500));
+    assert.equal(received.length, 1, 'switched off: nothing sent');
+
+    // A device that's gone (410) is removed automatically.
+    await member('/api/members/push/subscribe', { method: 'POST', body: { subscription } });
+    reply = 410;
+    await coach('/api/coach/posts', { method: 'POST', body: { body: 'third post' } });
+    await waitFor(2); reply = 201;
+    await coach('/api/coach/posts', { method: 'POST', body: { body: 'fourth post' } });
+    await new Promise(r => setTimeout(r, 1500));
+    assert.equal(received.length, 2, 'gone device was dropped after the 410');
+  } finally { srv.close(); }
+});

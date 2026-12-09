@@ -46,7 +46,7 @@
 
   function renderPost(post, opts) {
     const { coach, mode, api } = opts;
-    const card = el('article', 'post-card'); card.style.setProperty('--accent', coach.accent || '#1f6feb');
+    const card = el('article', 'post-card'); card.id = `post-${post.id}`; card.style.setProperty('--accent', coach.accent || '#1f6feb');
     const head = el('header', 'post-head');
     head.append(avatar(coach));
     const who = el('div', 'post-who');
