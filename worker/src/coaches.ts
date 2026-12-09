@@ -354,10 +354,11 @@ async function loadComments(env: Env, postIds: number[]) {
   return map;
 }
 
-async function feed(env: Env, opts: { coachId: number | null; memberId: number; sort: string; before: number }) {
+async function feed(env: Env, opts: { coachId: number | null; memberId: number; sort: string; before: number; symbol?: string }) {
   const where: string[] = ["c.active = 1"];
   const binds: unknown[] = [opts.memberId];
   if (opts.coachId) { where.push(`p.coach_id = ?${binds.length + 1}`); binds.push(opts.coachId); }
+  if (opts.symbol) { where.push(`p.symbol LIKE ?${binds.length + 1}`); binds.push(`${opts.symbol}%`); }
   let order = "p.id DESC";
   if (opts.sort === "trending") {
     where.push(`p.created_at >= ?${binds.length + 1}`);
@@ -390,7 +391,7 @@ export async function memberCoaches(env: Env, request: Request): Promise<Respons
 export async function memberFeed(env: Env, request: Request): Promise<Response> {
   const m = await requireMember(env, request);
   const q = new URL(request.url).searchParams;
-  const posts = await feed(env, { coachId: Number(q.get("coach")) || null, memberId: m.id, sort: q.get("sort") === "trending" ? "trending" : "latest", before: Number(q.get("before")) || 0 });
+  const posts = await feed(env, { coachId: Number(q.get("coach")) || null, memberId: m.id, sort: q.get("sort") === "trending" ? "trending" : "latest", before: Number(q.get("before")) || 0, symbol: cleanSymbol(q.get("symbol") || "") });
   return json({ posts, memberId: m.id });
 }
 

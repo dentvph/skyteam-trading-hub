@@ -16,6 +16,7 @@
 
 <link rel="stylesheet" href="/hub.css">
 <link rel="stylesheet" href="/hub-light.css">
+<script src="/symbols.js" defer></script>
 <script src="/feed.js" defer></script>
 <script src="/members.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -135,6 +136,7 @@
     <section data-panel="coaches" hidden>
       <div class="coach-toolbar card">
         <label>Coach<select id="coach-pick" aria-label="Choose a coach"><option value="">All coaches</option></select></label>
+        <label>Symbol<input id="coach-symbol" type="search" list="sky-symbols" placeholder="All · type MGC, MNQ…" maxlength="20" autocomplete="off" spellcheck="false"></label>
         <div class="seg" role="group" aria-label="Sort posts"><button type="button" data-sort="latest" aria-pressed="true">Latest</button><button type="button" data-sort="trending" aria-pressed="false">Trending this week</button></div>
       </div>
       <div id="coach-head"></div>
@@ -209,7 +211,7 @@
           <div class="msg" role="alert"></div>
           <div class="grid3">
             <label>Date<input type="date" name="entryDate" required></label>
-            <label>Instrument / symbol<input name="instrument" maxlength="40" placeholder="XAUUSD"></label>
+            <label>Instrument / symbol<input name="instrument" maxlength="40" placeholder="e.g. XAUUSD or MGC" list="sky-symbols" autocomplete="off"></label>
             <label>Session / timezone<input name="session" maxlength="60" placeholder="New York · ET"></label>
           </div>
           <div class="checks">
@@ -242,7 +244,7 @@
           <div class="msg" role="alert"></div>
           <div class="grid3">
             <label>Date<input type="date" name="entryDate" required></label>
-            <label>Instrument / symbol<input name="instrument" maxlength="40"></label>
+            <label>Instrument / symbol<input name="instrument" maxlength="40" list="sky-symbols" autocomplete="off"></label>
             <label>Session / timezone<input name="session" maxlength="60"></label>
           </div>
           <div class="grid3 result-row">
@@ -354,5 +356,6 @@
 
   <footer class="footer">Educational information only — not financial advice or trade signals. Trading involves risk. © SkyTeam Trading Hub</footer>
 </div>
+<datalist id="sky-symbols" data-symbols></datalist>
 </body>
 </html>

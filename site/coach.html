@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/hub.css">
 <link rel="stylesheet" href="/hub-light.css">
+<script src="/symbols.js" defer></script>
 <script src="/feed.js" defer></script>
 <script src="/coach.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -58,11 +59,11 @@
         <div class="composer-top" id="composer-who"></div>
         <label>What's your view?<textarea name="body" maxlength="5000" rows="5" placeholder="e.g. XAUUSD NY plan: waiting for a sweep of 3,745 and a 1m MSS up. Targets the 3,777 highs."></textarea></label>
         <div class="grid3">
-          <label>Symbol<input name="symbol" maxlength="20" placeholder="XAUUSD" list="symbols"></label>
+          <label>Symbol<input name="symbol" maxlength="20" placeholder="Type to search: MGC, MNQ, XAUUSD…" list="symbols" autocomplete="off" spellcheck="false"></label>
           <label>Bias<select name="side"><option value="">None</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
           <label>YouTube link (optional)<input name="youtube" type="url" placeholder="https://youtu.be/…"></label>
         </div>
-        <datalist id="symbols"><option value="XAUUSD"><option value="NAS100"><option value="US30"><option value="BTCUSD"></datalist>
+        <datalist id="symbols" data-symbols></datalist>
         <fieldset class="trend-pick"><legend>Trend per timeframe</legend><div id="trend-pick"></div></fieldset>
         <div class="upload-row">
           <label class="btn ghost small">🖼 Add images<input type="file" id="img-file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></label>
@@ -90,7 +91,7 @@
         </div>
         <label>About you<textarea name="bio" maxlength="1500" rows="4"></textarea></label>
         <div class="grid2">
-          <label>Markets (comma-separated)<input name="markets" maxlength="120" placeholder="XAUUSD, NAS100"></label>
+          <label>Markets (comma-separated)<input name="markets" maxlength="120" placeholder="XAUUSD, MGC, MNQ"></label>
           <label>Page color<input name="accent" type="color" value="#1f6feb"></label>
         </div>
         <div class="upload-row">

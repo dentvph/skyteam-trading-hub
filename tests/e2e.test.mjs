@@ -606,3 +606,21 @@ test('one sign-in: owner switches Coach on for a member, who then uses Coach Stu
   assert.equal((await owner(`/api/crm/members/${id}/coach`, { method: 'POST', body: { on: false } })).status, 200);
   assert.equal((await m('/api/coach/me')).status, 403);
 });
+
+test('coach feed: members search posts by symbol (MGC, MNQ or any typed symbol)', async () => {
+  const owner = await ownerSession();
+  const mail = `symbols-${run}@example.com`;
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Sym Coach', email: mail, uid: `SYM${run}`.toUpperCase() } })).status, 200);
+  const id = (await owner('/api/crm/members')).data.members.find(m => m.email === mail).id;
+  assert.equal((await owner(`/api/crm/members/${id}/coach`, { method: 'POST', body: { on: true } })).status, 200);
+  const ip = { 'cf-connecting-ip': '203.0.113.83' };
+  const m = client();
+  const r = await m('/api/members/auth/request', { method: 'POST', body: { identifier: mail }, headers: ip });
+  assert.equal((await m('/api/members/auth/verify', { method: 'POST', body: { challenge: r.data.challenge, code: r.data.devCode }, headers: ip })).status, 200);
+  for (const symbol of ['mgc', 'MNQ', 'XAUUSD']) assert.equal((await m('/api/coach/posts', { method: 'POST', body: { body: `${symbol} idea ${run}`, symbol } })).status, 200);
+  const only = async q => (await m(`/api/members/feed?symbol=${q}`)).data.posts.filter(p => p.body.endsWith(run)).map(p => p.symbol).sort();
+  assert.deepEqual(await only('MGC'), ['MGC'], 'lowercase symbol was saved as MGC');
+  assert.deepEqual(await only('MNQ'), ['MNQ']);
+  assert.deepEqual(await only('M'), ['MGC', 'MNQ'], 'search matches the start of the symbol');
+  assert.equal((await only('')).length, 3, 'empty search shows everything');
+});
