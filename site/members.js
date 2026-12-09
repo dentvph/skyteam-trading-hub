@@ -79,6 +79,7 @@
     if (name === 'beta') checkTerminal();
     if (name === 'live') loadLive();
     if (name === 'plans') loadPlans();
+    if (name === 'coaches') refreshApp().catch(() => {});
     if (name === 'coaches') loadCoaches();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
@@ -177,6 +178,33 @@
     coachSort = b.dataset.sort; $$('[data-sort]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); coachLast = 0; loadFeed(false);
   }));
   $('#coach-more').addEventListener('click', () => loadFeed(true));
+
+  // ---------- App & coach-post alerts ----------
+  async function refreshApp() {
+    if (!window.SkyApp) return;
+    const sw = $('#alert-switch'), note = $('#alert-note'), state = await SkyApp.alertState();
+    sw.setAttribute('aria-checked', String(state === 'on')); sw.disabled = state === 'unsupported' || state === 'needs-install' || state === 'blocked';
+    note.textContent = {
+      on: 'On for this device. You get a notification when a coach posts. Tap to turn off.',
+      off: 'Off. Turn on to get a notification the moment a coach posts.',
+      blocked: 'Notifications are blocked for this site. Allow them in your browser or phone settings, then reload.',
+      'needs-install': 'On iPhone, alerts work from the SkyTeam app: tap Share, then "Add to Home Screen", open SkyTeam from your home screen, and turn alerts on there.',
+      unsupported: "This browser can't show alerts. Use Chrome, Edge, Firefox or Safari (iPhone: add SkyTeam to your home screen first).",
+    }[state];
+    const row = $('#install-row'), installNote = $('#install-note');
+    if (SkyApp.installed()) { row.hidden = true; }
+    else if (SkyApp.canInstall()) { row.hidden = false; $('#install-btn').hidden = false; installNote.textContent = 'Install the Member Hub on this device: opens from your home screen, full screen.'; }
+    else if (SkyApp.isIOS()) { row.hidden = false; $('#install-btn').hidden = true; installNote.textContent = 'iPhone/iPad: tap the Share button in Safari, then "Add to Home Screen".'; }
+    else row.hidden = true;
+  }
+  $('#alert-switch').addEventListener('click', async () => {
+    const sw = $('#alert-switch'), on = sw.getAttribute('aria-checked') === 'true'; sw.disabled = true; say($('#app-msg'), '');
+    try { if (on) await SkyApp.alertsOff(); else { await SkyApp.alertsOn(); say($('#app-msg'), 'Alerts are on for this device. ✓', 'ok'); } }
+    catch (err) { say($('#app-msg'), err.message); }
+    refreshApp();
+  });
+  $('#install-btn').addEventListener('click', async () => { await SkyApp.install(); refreshApp(); });
+  document.addEventListener('skyapp:change', refreshApp);
   let symTimer = 0;
   $('#coach-symbol').addEventListener('input', () => { clearTimeout(symTimer); symTimer = setTimeout(() => { coachLast = 0; loadFeed(false); }, 300); });
 
@@ -384,6 +412,7 @@
     form.scrollIntoView({ behavior: 'smooth' });
   }
 
+  setTimeout(() => refreshApp().catch(() => {}), 0);
   async function boot() {
     try {
       const { member } = await api('/api/members/me');

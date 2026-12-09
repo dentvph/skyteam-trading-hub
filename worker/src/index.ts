@@ -6,6 +6,7 @@ import * as beta from "./beta";
 import * as members from "./members";
 import * as plans from "./plans";
 import * as coaches from "./coaches";
+import * as push from "./push";
 import { Env, HttpError, allowedOrigins, json } from "./util";
 
 type Handler = (env: Env, request: Request, ctx: ExecutionContext, id: number) => Promise<Response> | Response;
@@ -42,10 +43,13 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/coach/webhook-key", (env, req) => coaches.rotateCoachWebhook(env, req)],
   ["POST", "/api/coach/media", (env, req) => coaches.uploadMedia(env, req)],
   ["GET", "/api/coach/feed", (env, req) => coaches.coachFeed(env, req)],
-  ["POST", "/api/coach/posts", (env, req) => coaches.createPost(env, req)],
+  ["POST", "/api/coach/posts", (env, req, ctx) => coaches.createPost(env, req, ctx)],
   ["DELETE", "/api/coach/posts/:id", (env, req, _c, id) => coaches.deletePost(env, req, id)],
   ["POST", "/api/coach/posts/:id/comments", (env, req, _c, id) => coaches.coachComment(env, req, id)],
-  ["POST", "/api/coach/webhook", (env, req) => coaches.coachWebhook(env, req)],
+  ["POST", "/api/coach/webhook", (env, req, ctx) => coaches.coachWebhook(env, req, ctx)],
+  ["GET", "/api/members/push/key", (env) => push.pushKey(env)],
+  ["POST", "/api/members/push/subscribe", (env, req) => push.pushSubscribe(env, req)],
+  ["POST", "/api/members/push/unsubscribe", (env, req) => push.pushUnsubscribe(env, req)],
   ["GET", "/api/crm/coaches", (env, req) => coaches.listCoachesAdmin(env, req)],
   ["POST", "/api/crm/coaches", (env, req) => coaches.saveCoachAdmin(env, req)],
   ["POST", "/api/crm/coaches/:id", (env, req, _c, id) => coaches.setCoachActive(env, req, id)],

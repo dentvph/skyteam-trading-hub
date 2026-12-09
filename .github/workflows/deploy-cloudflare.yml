@@ -30,6 +30,8 @@ jobs:
         run: |
           export TERMINAL_SSO_SECRET="$(openssl rand -hex 32)"
           printf 'SESSION_SECRET=%s\nDEV_SHOW_CODES=1\nTERMINAL_SSO_SECRET=%s\n' "$(openssl rand -hex 32)" "$TERMINAL_SSO_SECRET" > .dev.vars
+          read -r VPUB VPRIV <<< "$(node -e "const k=require('crypto').generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'});process.stdout.write(Buffer.concat([Buffer.from([4]),Buffer.from(k.x,'base64url'),Buffer.from(k.y,'base64url')]).toString('base64url')+' '+k.d)")"
+          printf 'VAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\n' "$VPUB" "$VPRIV" >> .dev.vars
           npx wrangler d1 migrations apply DB --local
           npx wrangler dev --local --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/api/leads/token >/dev/null && break; sleep 1; done
@@ -83,6 +85,12 @@ jobs:
           existing=$(npx wrangler secret list --format json)
           if ! echo "$existing" | grep -q '"SESSION_SECRET"'; then
             openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
+          fi
+          # Coach-post alerts: create the Web Push key pair once; keep it forever (changing it breaks every member's alerts).
+          if ! echo "$existing" | grep -q '"VAPID_PRIVATE_KEY"'; then
+            read -r VPUB VPRIV <<< "$(node -e "const k=require('crypto').generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'});process.stdout.write(Buffer.concat([Buffer.from([4]),Buffer.from(k.x,'base64url'),Buffer.from(k.y,'base64url')]).toString('base64url')+' '+k.d)")"
+            printf '%s' "$VPUB" | npx wrangler secret put VAPID_PUBLIC_KEY
+            printf '%s' "$VPRIV" | npx wrangler secret put VAPID_PRIVATE_KEY
           fi
           if [ -n "$TERMINAL_SSO_SECRET" ]; then
             printf '%s' "$TERMINAL_SSO_SECRET" | npx wrangler secret put TERMINAL_SSO_SECRET

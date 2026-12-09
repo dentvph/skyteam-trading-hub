@@ -1,3 +1,4 @@
+import { notifyCoachPost } from "./push";
 import { REMEMBER_DAYS, createSession, requireMember, requireTeam, sessionSubject, startChallenge, verifyChallenge } from "./auth";
 import { Env, HttpError, clientIp, email, json, nowIso, randomToken, rateLimit, readJson, safeEqual, str, text } from "./util";
 
@@ -272,7 +273,7 @@ export function cleanTrend(raw: unknown): Record<string, string> {
 const cleanSymbol = (v: unknown) => (typeof v === "string" ? v.trim().toUpperCase().replace(/[^A-Z0-9._!:-]/g, "").slice(0, 20) : "");
 const cleanSide = (v: unknown) => (["buy", "sell"].includes(String(v).toLowerCase()) ? String(v).toLowerCase() : "");
 
-export async function createPost(env: Env, request: Request): Promise<Response> {
+export async function createPost(env: Env, request: Request, ctx?: ExecutionContext): Promise<Response> {
   const c = await requireCoach(env, request);
   const body = await readJson(request);
   const postBody = text(body.body, "Post", 5000);
@@ -291,11 +292,18 @@ export async function createPost(env: Env, request: Request): Promise<Response> 
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'manual', ?7) RETURNING id`,
   ).bind(c.id, postBody, cleanSymbol(body.symbol), cleanSide(body.side), JSON.stringify(cleanTrend(body.trend)), JSON.stringify(media), nowIso())
     .first<{ id: number }>();
+  alertMembers(ctx, env, { id: row!.id, coachName: c.name, symbol: cleanSymbol(body.symbol), side: cleanSide(body.side), body: postBody });
   return json({ ok: true, id: row!.id });
 }
 
+/** Push "new coach post" to members with alerts on, after the response is sent. */
+function alertMembers(ctx: ExecutionContext | undefined, env: Env, post: { id: number; coachName: string; symbol: string; side: string; body: string }) {
+  const job = notifyCoachPost(env, post).catch(() => {});
+  if (ctx) ctx.waitUntil(job);
+}
+
 /** POST /api/coach/webhook?key=… — a coach's TradingView alert becomes a post. */
-export async function coachWebhook(env: Env, request: Request): Promise<Response> {
+export async function coachWebhook(env: Env, request: Request, ctx?: ExecutionContext): Promise<Response> {
   const given = new URL(request.url).searchParams.get("key") || "";
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(given)) throw new HttpError(401, "Wrong or missing webhook key.");
   const c = await env.DB.prepare("SELECT * FROM coaches WHERE webhook_key = ?1 AND active = 1").bind(given).first<Coach>();
@@ -307,10 +315,11 @@ export async function coachWebhook(env: Env, request: Request): Promise<Response
   const postBody = (typeof data.text === "string" ? data.text : "").replace(/\r\n/g, "\n").trim().slice(0, 5000);
   if (!postBody) throw new HttpError(400, "text is required.");
   await rateLimit(env, `coach-hook:${c.id}`, 120, 3600);
-  await env.DB.prepare(
+  const row = await env.DB.prepare(
     `INSERT INTO coach_posts (coach_id, body, symbol, side, trend, media, source, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, '[]', 'indicator', ?6)`,
-  ).bind(c.id, postBody, cleanSymbol(data.symbol), cleanSide(data.side), JSON.stringify(cleanTrend(data.trend)), nowIso()).run();
+     VALUES (?1, ?2, ?3, ?4, ?5, '[]', 'indicator', ?6) RETURNING id`,
+  ).bind(c.id, postBody, cleanSymbol(data.symbol), cleanSide(data.side), JSON.stringify(cleanTrend(data.trend)), nowIso()).first<{ id: number }>();
+  alertMembers(ctx, env, { id: row!.id, coachName: c.name, symbol: cleanSymbol(data.symbol), side: cleanSide(data.side), body: postBody });
   return json({ ok: true });
 }
 

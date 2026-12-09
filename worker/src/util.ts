@@ -14,6 +14,10 @@ export interface Env {
   TERMINAL_URL?: string;
   /** Premium Beta: shared secret that signs the hand-off to the terminal (same value in the terminal's config). */
   TERMINAL_SSO_SECRET?: string;
+  /** Coach-post alerts (Web Push / VAPID). Created automatically by the deploy workflow. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
   /** Local development only: return sign-in codes in the API response. */
   DEV_SHOW_CODES?: string;
 }
