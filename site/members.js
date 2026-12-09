@@ -38,7 +38,7 @@
       const res = await api('/api/members/auth/request', { method: 'POST', body: { identifier } });
       challenge = res.challenge;
       $('#identifier-form').hidden = true; $('#code-form').hidden = false;
-      say($('#code-info'), 'If that email or UID belongs to an approved member, a 6-digit code is on its way to the approved email. Check spam too.', 'info');
+      say($('#code-info'), 'A 6-digit code is on its way to your approved email. It can take a minute: check Spam and Promotions too.', 'info');
       if (res.devCode) say($('#code-msg'), `Test mode code: ${res.devCode}`, 'ok');
       $('#code-form [name=code]').focus();
     } catch (err) { say($('#signin-msg'), err.message); }

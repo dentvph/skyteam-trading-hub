@@ -79,9 +79,13 @@ test('member journey: request → approve in CRM → sign in → journal → rev
   const req = await visitor('/api/members/access-request', { method: 'POST', body: { name: 'Test Member', email: memberEmail, uid, consent: true, website: '' } });
   assert.equal(req.data.status, 'received');
 
-  // Not approved yet → no real code is issued (same-looking response, no devCode).
+  // Not approved yet → no code, and the page says it's waiting for approval (no silent dead end).
   const early = await visitor('/api/members/auth/request', { method: 'POST', body: { identifier: uid } });
-  assert.equal(early.status, 200); assert.equal(early.data.devCode, undefined);
+  assert.equal(early.status, 403); assert.equal(early.data.devCode, undefined);
+  assert.match(early.data.error, /waiting for approval/);
+  // Unknown email → says it can't find an approved member.
+  const unknown = await client()('/api/members/auth/request', { method: 'POST', body: { identifier: `nobody-${run}@example.com` }, headers: { 'cf-connecting-ip': '203.0.113.81' } });
+  assert.equal(unknown.status, 404); assert.match(unknown.data.error, /couldn't find an approved member/);
   // Unknown team email → same-looking response, no code.
   const fakeTeam = await stranger('/api/crm/auth/request', { method: 'POST', body: { email: 'nobody@example.com' } });
   assert.equal(fakeTeam.status, 200); assert.equal(fakeTeam.data.devCode, undefined);
@@ -565,4 +569,17 @@ test('coaches: owner edits name and email, email clash is refused, remove delete
   assert.equal((await owner(`/api/crm/coaches/${ca.id}`, { method: 'DELETE' })).status, 200);
   assert.equal(await find(moved), undefined);
   assert.ok([401, 403].includes((await coach('/api/coach/me')).status), 'removed coach is locked out of the studio');
+});
+
+test('member sign-in: UID matches ignoring capitals and spaces; revoked members are told access is off', async () => {
+  const owner = await ownerSession();
+  const mail = `uidcase-${run}@example.com`, uid = `AbC${run}`.toUpperCase();
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Uid Case', email: mail, uid } })).status, 200);
+  const ip = { 'cf-connecting-ip': '203.0.113.80' };
+  const r = await client()('/api/members/auth/request', { method: 'POST', body: { identifier: ` ${uid.toLowerCase()} ` }, headers: ip });
+  assert.equal(r.status, 200); assert.ok(r.data.devCode, 'lowercase UID with spaces still gets a code');
+  const id = (await owner('/api/crm/members')).data.members.find(m => m.email === mail).id;
+  assert.equal((await owner(`/api/crm/members/${id}`, { method: 'POST', body: { action: 'revoke' } })).status, 200);
+  const off = await client()('/api/members/auth/request', { method: 'POST', body: { identifier: mail }, headers: ip });
+  assert.equal(off.status, 403); assert.match(off.data.error, /switched off/);
 });
