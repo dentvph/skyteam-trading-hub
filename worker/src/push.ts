@@ -88,6 +88,7 @@ export async function notifyCoachPost(env: Env, post: { id: number; coachName: s
     body: (post.body || "New coach post").replace(/\s+/g, " ").slice(0, 140),
     url: `/members?tab=coaches#post-${post.id}`,
     tag: `post-${post.id}`,
+    side: post.side || "",
   };
   const gone: number[] = [];
   await Promise.all(subs.results.map(async (s) => {

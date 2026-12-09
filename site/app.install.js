@@ -12,7 +12,16 @@
     const r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.'); return d;
   }
+  // Original SkyTeam alert sounds: sax for BUY and regular posts, hype drop for SELL.
+  const SOUNDS = { sax: '/assets/sounds/skyteam-sax.mp3', hype: '/assets/sounds/skyteam-hype.mp3' };
+  const soundFor = side => (side === 'sell' ? SOUNDS.hype : SOUNDS.sax);
+  function play(src) { try { const a = new Audio(src); a.volume = 1; return a.play().catch(() => {}); } catch { return Promise.resolve(); } }
+  if (supported) navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.type === 'skyteam-alert') { play(soundFor(e.data.side)); document.dispatchEvent(new CustomEvent('skyapp:alert', { detail: e.data })); }
+  });
   window.SkyApp = {
+    sounds: SOUNDS,
+    play,
     canInstall: () => !!deferred,
     installed: standalone,
     isIOS,

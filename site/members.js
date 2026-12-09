@@ -205,6 +205,9 @@
   });
   $('#install-btn').addEventListener('click', async () => { await SkyApp.install(); refreshApp(); });
   document.addEventListener('skyapp:change', refreshApp);
+  $$('[data-preview]').forEach(b => b.addEventListener('click', () => SkyApp.play(SkyApp.sounds[b.dataset.preview])));
+  // A coach posted while the hub is open: the sound plays (app.install.js); refresh the feed if it's on screen.
+  document.addEventListener('skyapp:alert', () => { if (!$('[data-panel="coaches"]').hidden) { coachLast = 0; loadFeed(false); } });
   let symTimer = 0;
   $('#coach-symbol').addEventListener('input', () => { clearTimeout(symTimer); symTimer = setTimeout(() => { coachLast = 0; loadFeed(false); }, 300); });
 

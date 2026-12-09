@@ -684,6 +684,7 @@ test('coach-post alerts: member switches on, a coach post arrives encrypted and 
     assert.ok(nodeCrypto.verify('sha256', Buffer.from(`${h}.${c}`), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')), 'VAPID signature valid');
     const msg = decrypt(got.body);
     assert.equal(msg.title, '🎙 Coach Alert · MGC BUY');
+    assert.equal(msg.side, 'buy', 'side tells the app which sound to play');
     assert.match(msg.body, /pullback 4152-4155/);
     assert.match(msg.url, /^\/members\?tab=coaches#post-\d+$/);
 
