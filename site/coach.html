@@ -26,7 +26,10 @@
     </section>
     <section class="card">
       <h2>Coach sign-in</h2>
-      <form id="email-form">
+      <p class="muted">Coaches sign in through the Member Hub with their member email, then tap <b>Coach Studio</b>. One sign-in for both.</p>
+      <a class="btn wide" href="/members?next=coach">Sign in through the Member Hub →</a>
+      <p class="footnote"><button type="button" class="link" id="show-coach-email">Not a member? Sign in with your coach email</button></p>
+      <form id="email-form" hidden>
         <div class="msg" id="login-msg" role="alert"></div>
         <label>Coach email<input name="email" type="email" required autocomplete="username"></label>
         <button class="btn wide" id="email-submit">Email me a sign-in code →</button>

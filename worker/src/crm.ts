@@ -177,7 +177,8 @@ export async function listMembers(env: Env, request: Request): Promise<Response>
     : status === "new" ? "WHERE created_at >= ?1" : "";
   const args = valid ? [status] : status === "new" ? [new Date(Date.now() - 7 * 86400_000).toISOString()] : [];
   const rows = await env.DB.prepare(
-    `SELECT id, name, email, vt_uid, status, admin_note, created_at, reviewed_at, reviewed_by, beta FROM members
+    `SELECT id, name, email, vt_uid, status, admin_note, created_at, reviewed_at, reviewed_by, beta,
+       EXISTS (SELECT 1 FROM coaches c WHERE c.email = members.email AND c.active = 1) AS coach FROM members
      ${where} ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 500`,
   ).bind(...args).all();
   // Requests whose email or UID clashed with an existing member are filed as Contacts; show them here too.

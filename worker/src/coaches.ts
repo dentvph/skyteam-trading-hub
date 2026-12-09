@@ -118,12 +118,37 @@ export async function coachAuthVerify(env: Env, request: Request): Promise<Respo
   return createSession(env, request, "team", subject, { ok: true }, remember);
 }
 
+/** A coach is signed in either through the Member Hub (one sign-in for everything) or the older coach sign-in. */
 async function requireCoach(env: Env, request: Request): Promise<Coach> {
+  const memberId = await sessionSubject(env, request, "member");
+  if (memberId) {
+    const m = await env.DB.prepare("SELECT email FROM members WHERE id = ?1 AND status = 'approved'").bind(Number(memberId)).first<{ email: string }>();
+    const coach = m ? await activeCoachByEmail(env, m.email) : null;
+    if (coach) return coach;
+  }
   const subject = await sessionSubject(env, request, "team");
-  if (!subject) throw new HttpError(401, "Please sign in as a coach.");
-  const coach = await activeCoachByEmail(env, subject);
-  if (!coach) throw new HttpError(403, "This email is not an active SkyTeam coach. Ask Dennis to add you.");
+  if (!subject && !memberId) throw new HttpError(401, "Please sign in through the Member Hub.");
+  const coach = subject ? await activeCoachByEmail(env, subject) : null;
+  if (!coach) throw new HttpError(403, "Your account isn't a SkyTeam coach yet. Ask Dennis to switch on Coach for you in the CRM.");
   return coach;
+}
+
+/** Owner switches Coach on/off for an approved member (like Beta). The coach page uses the member's name and email. */
+export async function setMemberCoach(env: Env, request: Request, memberId: number): Promise<Response> {
+  const user = await requireTeam(env, request, ["owner"]);
+  const body = await readJson(request);
+  const m = await env.DB.prepare("SELECT name, email, status FROM members WHERE id = ?1").bind(memberId).first<{ name: string; email: string; status: string }>();
+  if (!m) throw new HttpError(404, "Member not found.");
+  if (body.on) {
+    if (m.status !== "approved") throw new HttpError(400, "Approve the member first, then switch on Coach.");
+    await env.DB.prepare(
+      `INSERT INTO coaches (email, name, webhook_key, added_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT(email) DO UPDATE SET active = 1`,
+    ).bind(m.email, m.name, randomToken(24), user.email, nowIso()).run();
+  } else {
+    await env.DB.prepare("UPDATE coaches SET active = 0 WHERE email = ?1").bind(m.email).run();
+  }
+  return json({ ok: true });
 }
 
 export async function coachMe(env: Env, request: Request): Promise<Response> {

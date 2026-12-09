@@ -167,11 +167,17 @@
             try { await api(`/api/crm/members/${m.id}/beta`, { method: 'POST', body: { on: !m.beta } }); loadMembers(); } catch (err) { alert(err.message); }
           });
           actions.append(' ', b);
+          const c = el('button', { className: `btn small ${m.coach ? 'ghost' : 'ok'}`, textContent: m.coach ? 'Remove coach' : '🎙 Make coach' });
+          c.addEventListener('click', async () => {
+            if (m.coach && !confirm(`Remove ${m.name} as a coach? Their coach page and posts are hidden (not deleted).`)) return;
+            try { await api(`/api/crm/members/${m.id}/coach`, { method: 'POST', body: { on: !m.coach } }); loadMembers(); if (typeof loadCoachesAdmin === 'function') loadCoachesAdmin(); } catch (err) { alert(err.message); }
+          });
+          actions.append(' ', c);
         }
         body.append(el('tr', {},
           el('td', {}, el('b', { textContent: m.name }), el('small', { textContent: m.email }), m.admin_note ? el('small', { textContent: `Note: ${m.admin_note}` }) : null),
           el('td', { textContent: m.vt_uid }),
-          el('td', {}, el('span', { className: `pill ${m.status}`, textContent: m.status }), m.beta ? el('span', { className: 'pill beta', textContent: '⭐ beta' }) : null, m.reviewed_by ? el('small', { textContent: `by ${m.reviewed_by}` }) : null),
+          el('td', {}, el('span', { className: `pill ${m.status}`, textContent: m.status }), m.beta ? el('span', { className: 'pill beta', textContent: '⭐ beta' }) : null, m.coach ? el('span', { className: 'pill beta', textContent: '🎙 coach' }) : null, m.reviewed_by ? el('small', { textContent: `by ${m.reviewed_by}` }) : null),
           el('td', {}, el('small', { textContent: when(m.created_at) })),
           actions));
       }
