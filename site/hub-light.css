@@ -196,3 +196,21 @@ html body .market-page>p{color:#4d5d74!important}
 .sound-row span{flex:1;font-weight:600;font-size:14px}
 .sound-row small{display:block;font-weight:400;color:var(--muted,#4d5d74);font-size:12px}
 .app-sounds p{font-size:13px;line-height:1.6;margin:8px 0 2px}
+
+/* ---------- Cleaner Member Hub menu (grouped, filled active item) ---------- */
+.side-group{font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:#7b8aa0;margin:14px 12px 4px;font-weight:600}
+.side-group:first-child{margin-top:2px}
+.tabs.side button{border-radius:12px;padding:11px 14px;font-weight:500;color:#33435a}
+.tabs.side button[aria-selected=true]{background:linear-gradient(135deg,#2f7bf0,#1f63d6);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 6px 18px #1f63d633}
+.tabs.side button[aria-selected=true] i{color:#fff}
+@media (max-width:900px){.side-group{grid-column:1/-1;margin:8px 4px 0}.side-group:first-child{margin-top:0}}
+/* ---------- Economic calendar tab ---------- */
+.cal-head{display:grid;gap:12px;padding:20px 22px;margin-bottom:14px}
+.cal-head h2{margin:0 0 6px;font-size:22px}
+.cal-head p{margin:0;font-size:14px;line-height:1.6}
+.imp-high{color:#c62828;font-weight:600}
+.cal-filters{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line,#d6e0ec);background:#fff;color:#33435a;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.chip[aria-pressed=true]{background:#1f63d6;border-color:#1f63d6;color:#fff;font-weight:600}
+.cal-box{padding:10px 12px 14px}
+.cal-box .footnote{font-size:12px;margin:8px 4px 0;color:#5d6b80}

@@ -81,8 +81,23 @@
     if (name === 'plans') loadPlans();
     if (name === 'coaches') refreshApp().catch(() => {});
     if (name === 'coaches') loadCoaches();
+    if (name === 'calendar') loadCalendar();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  // ---------- Economic calendar (TradingView widget, loaded only when the tab is opened) ----------
+  const econ = { imp: '1', cty: 'us,eu,gb,jp,ca,au,cn,ch,nz', key: '' };
+  function loadCalendar() {
+    const key = `${econ.imp}|${econ.cty}`; if (econ.key === key) return; econ.key = key;
+    try { $('#cal-zone').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' '); } catch {}
+    const box = $('#cal-widget'); box.replaceChildren(el('div', 'tradingview-widget-container__widget'));
+    const s = document.createElement('script');
+    s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js'; s.async = true;
+    s.textContent = JSON.stringify({ colorTheme: 'light', isTransparent: true, width: '100%', height: Math.max(560, Math.min(900, innerHeight - 160)), locale: 'en', importanceFilter: econ.imp, countryFilter: econ.cty });
+    box.append(s);
+  }
+  $$('[data-imp]').forEach(b => b.addEventListener('click', () => { $$('[data-imp]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); econ.imp = b.dataset.imp; loadCalendar(); }));
+  $$('[data-cty]').forEach(b => b.addEventListener('click', () => { $$('[data-cty]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); econ.cty = b.dataset.cty; loadCalendar(); }));
 
   // ---------- Live trading room (link comes from the server, members only) ----------
   // ---------- Session plans ----------

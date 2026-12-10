@@ -85,18 +85,20 @@
   <!-- Signed in -->
   <main id="hub-view" class="page hub-layout" hidden>
     <aside class="hub-side" aria-label="Member Hub sections">
-      <p class="side-label">Your learning workspace</p>
       <div class="tabs side" role="tablist" aria-orientation="vertical">
+        <p class="side-group" role="presentation">Learn</p>
         <button role="tab" aria-selected="true" data-tab="lessons"><i aria-hidden="true">◈</i>Trading lessons</button>
+        <button role="tab" aria-selected="false" data-tab="plans"><i aria-hidden="true">📋</i>Session plans</button>
+        <p class="side-group" role="presentation">Trade</p>
+        <button role="tab" aria-selected="false" data-tab="calendar"><i aria-hidden="true">📅</i>Economic calendar</button>
         <button role="tab" aria-selected="false" data-tab="checklist"><i aria-hidden="true">✓</i>Pre-trade checklist</button>
         <button role="tab" aria-selected="false" data-tab="review"><i aria-hidden="true">↺</i>After-trade review</button>
         <button role="tab" aria-selected="false" data-tab="journal"><i aria-hidden="true">▦</i>My journal</button>
-        <button role="tab" aria-selected="false" data-tab="live"><i aria-hidden="true">🎥</i>Live trading room</button>
-        <button role="tab" aria-selected="false" data-tab="plans"><i aria-hidden="true">📋</i>Session plans</button>
+        <p class="side-group" role="presentation">Community</p>
         <button role="tab" aria-selected="false" data-tab="coaches"><i aria-hidden="true">👥</i>Coaches</button>
+        <button role="tab" aria-selected="false" data-tab="live"><i aria-hidden="true">🎥</i>Live trading room</button>
         <button role="tab" aria-selected="false" data-tab="beta" id="beta-tab" class="beta-tab" hidden><i aria-hidden="true">⭐</i>Premium Beta</button>
       </div>
-      <a class="side-link" href="/market-watch"><i aria-hidden="true">◷</i>Economic events</a>
       <a class="side-link coach-side" id="coach-side" href="/coach" hidden><i aria-hidden="true">🎙</i>Coach Studio →</a>
       <div class="side-foot"><p class="side-label">◇ Private membership</p><p>Learn first.<br>Trade responsibly.</p></div>
     </aside>
@@ -132,6 +134,27 @@
           <li>Losses are part of trading. Size every trade so one loss can't hurt you.</li>
           <li>For SkyTeam members only. Please don't share them.</li>
         </ul>
+      </div>
+    </section>
+
+    <section data-panel="calendar" hidden>
+      <div class="cal-head card">
+        <div>
+          <h2>📅 Economic calendar</h2>
+          <p class="muted">News that moves gold, NASDAQ and the dollar. Times are in <b id="cal-zone">your time zone</b>. Avoid opening trades a few minutes before and after <span class="imp-high">high-impact</span> events.</p>
+        </div>
+        <div class="cal-filters" role="group" aria-label="Importance">
+          <button type="button" class="chip" data-imp="1" aria-pressed="true">High only</button>
+          <button type="button" class="chip" data-imp="0,1" aria-pressed="false">High + medium</button>
+          <button type="button" class="chip" data-imp="-1,0,1" aria-pressed="false">All</button>
+        </div>
+        <div class="cal-filters" role="group" aria-label="Countries">
+          <button type="button" class="chip" data-cty="us" aria-pressed="false">🇺🇸 US only</button>
+          <button type="button" class="chip" data-cty="us,eu,gb,jp,ca,au,cn,ch,nz" aria-pressed="true">🌍 Major economies</button>
+        </div>
+      </div>
+      <div class="cal-box card"><div id="cal-widget" class="tradingview-widget-container"><p class="empty">Loading the calendar…</p></div>
+        <p class="footnote">Calendar data by <a href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener nofollow">TradingView</a>. Actual figures appear the moment they are released.</p>
       </div>
     </section>
 
