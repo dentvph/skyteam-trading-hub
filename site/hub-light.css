@@ -189,3 +189,10 @@ html body .market-page>p{color:#4d5d74!important}
 .switch:disabled{opacity:.5;cursor:not-allowed}
 .app-card .msg:empty{display:none}
 #install-btn{white-space:nowrap;flex:none}
+
+.app-sounds{border-top:1px solid var(--line,#e1e8f2);margin-top:8px;padding-top:10px}
+.app-sounds summary{cursor:pointer;font-weight:600;font-size:14px}
+.sound-row{display:flex;align-items:center;gap:8px;padding:8px 0}
+.sound-row span{flex:1;font-weight:600;font-size:14px}
+.sound-row small{display:block;font-weight:400;color:var(--muted,#4d5d74);font-size:12px}
+.app-sounds p{font-size:13px;line-height:1.6;margin:8px 0 2px}
