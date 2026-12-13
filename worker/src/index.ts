@@ -1,4 +1,5 @@
 import * as live from "./live";
+import * as links from "./links";
 import * as crm from "./crm";
 import { economicCalendar, marketBrief } from "./feeds";
 import { createLead, leadToken, returningLead } from "./leads";
@@ -25,6 +26,7 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/members/logout", (env, req) => members.memberLogout(env, req)],
   ["GET", "/api/members/me", (env, req) => members.memberMe(env, req)],
   ["GET", "/api/members/live", (env, req) => live.memberLive(env, req)],
+  ["GET", "/api/members/links", (env, req) => links.memberLinks(env, req)],
   ["GET", "/api/members/plans", (env, req) => plans.memberPlans(env, req)],
   ["POST", "/api/plans/webhook", (env, req) => plans.receive(env, req)],
   ["GET", "/api/crm/plans/webhook", (env, req) => plans.getWebhook(env, req)],
@@ -57,6 +59,8 @@ const routes: [string, string, Handler][] = [
   ["DELETE", "/api/crm/coaches/:id", (env, req, _c, id) => coaches.deleteCoachAdmin(env, req, id)],
   ["GET", "/api/crm/live", (env, req) => live.getLiveSettings(env, req)],
   ["PUT", "/api/crm/live", (env, req) => live.saveLiveSettings(env, req)],
+  ["GET", "/api/crm/links", (env, req) => links.getLinksAdmin(env, req)],
+  ["PUT", "/api/crm/links", (env, req) => links.saveLinksAdmin(env, req)],
   ["POST", "/api/members/terminal", (env, req) => beta.openTerminal(env, req)],
   ["GET", "/api/members/terminal/status", (env, req) => beta.terminalStatus(env, req)],
   ["POST", "/api/terminal/journal", (env, req) => beta.practiceJournal(env, req)],

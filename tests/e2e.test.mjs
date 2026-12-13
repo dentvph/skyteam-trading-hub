@@ -348,6 +348,28 @@ test('live trading room: team sets the Zoom link, only signed-in members see it'
   assert.equal((await member('/api/crm/live')).status, 401, 'members cannot read or change the settings');
 });
 
+test('ACCM dashboard links: starter links, team edits them, only signed-in members see them', async () => {
+  const owner = await ownerSession();
+  const start = await owner('/api/crm/links');
+  assert.equal(start.status, 200);
+  assert.ok(start.data.links.some(l => l.url === 'https://signalsummary.org/'), 'starter links are there');
+  assert.equal((await owner('/api/crm/links', { method: 'PUT', body: { links: [{ title: 'Bad', url: 'http://plain.example.com' }] } })).status, 400, 'https only');
+  const saved = await owner('/api/crm/links', { method: 'PUT', body: { links: [{ title: 'ACCM', url: 'https://accm.global/', note: 'Account' }, { title: '', url: 'https://signalsummary.org/' }] } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.links[1].title, 'signalsummary.org', 'empty name falls back to the site name');
+
+  assert.equal((await client()('/api/members/links')).status, 401, 'anonymous visitors never get the links');
+  const email = `links-${run}@example.com`;
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Links Member', email, uid: `LNK${run}` } })).status, 200);
+  const member = client(); const ip = { 'cf-connecting-ip': '203.0.113.85' }; // own address: keeps the shared code limit for later tests
+  const lreq = await member('/api/members/auth/request', { method: 'POST', body: { identifier: email }, headers: ip });
+  assert.equal((await member('/api/members/auth/verify', { method: 'POST', body: { challenge: lreq.data.challenge, code: lreq.data.devCode }, headers: ip })).status, 200);
+  const got = await member('/api/members/links');
+  assert.equal(got.status, 200);
+  assert.deepEqual(got.data.links.map(l => l.url), ['https://accm.global/', 'https://signalsummary.org/']);
+  assert.equal((await member('/api/crm/links', { method: 'PUT', body: { links: [] } })).status, 401, 'members cannot change the links');
+});
+
 test('owner can import contacts from a CSV; same email is never added twice', async () => {
   const owner = await ownerSession();
   const rows = [

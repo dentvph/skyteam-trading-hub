@@ -82,8 +82,26 @@
     if (name === 'coaches') refreshApp().catch(() => {});
     if (name === 'coaches') loadCoaches();
     if (name === 'calendar') loadCalendar();
+    if (name === 'accm') loadLinks();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  // ---------- ACCM dashboard links (members only, from /api/members/links) ----------
+  async function loadLinks() {
+    const grid = $('#links-grid');
+    try {
+      const { links } = await api('/api/members/links');
+      if (!links.length) { grid.innerHTML = '<p class="dim">No links yet. The team adds them in the CRM.</p>'; return; }
+      grid.replaceChildren(...links.map(l => {
+        const a = document.createElement('a');
+        a.className = 'link-card'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        const host = new URL(l.url).hostname.replace(/^www\./, '');
+        a.append(el('strong', '', l.title), el('span', 'link-host', host + ' ↗'));
+        if (l.note) a.append(el('span', 'link-note', l.note));
+        return a;
+      }));
+    } catch { grid.innerHTML = '<p class="dim">Couldn\'t load the links. Refresh the page to try again.</p>'; }
+  }
 
   // ---------- Economic calendar (TradingView widget, loaded only when the tab is opened) ----------
   const econ = { imp: '1', cty: 'us,eu,gb,jp,ca,au,cn,ch,nz', key: '' };

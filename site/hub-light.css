@@ -214,3 +214,11 @@ html body .market-page>p{color:#4d5d74!important}
 .chip[aria-pressed=true]{background:#1f63d6;border-color:#1f63d6;color:#fff;font-weight:600}
 .cal-box{padding:10px 12px 14px}
 .cal-box .footnote{font-size:12px;margin:8px 4px 0;color:#5d6b80}
+
+/* ---------- ACCM dashboard links ---------- */
+.links-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+.link-card{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border:1px solid var(--line,#d6e0ec);border-radius:12px;background:#fff;text-decoration:none;color:#1b2a3d;transition:border-color .15s,box-shadow .15s}
+.link-card:hover{border-color:#1f63d6;box-shadow:0 6px 18px #1f63d61f}
+.link-card strong{font-size:15px}
+.link-host{font-size:12.5px;color:#1f63d6}
+.link-note{font-size:13px;color:#5d6b80;line-height:1.5}
