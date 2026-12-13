@@ -96,6 +96,7 @@
         <button role="tab" aria-selected="false" data-tab="review"><i aria-hidden="true">↺</i>After-trade review</button>
         <button role="tab" aria-selected="false" data-tab="journal"><i aria-hidden="true">▦</i>My journal</button>
         <p class="side-group" role="presentation">Community</p>
+        <button role="tab" aria-selected="false" data-tab="chat"><i aria-hidden="true">💬</i>Chat rooms</button>
         <button role="tab" aria-selected="false" data-tab="coaches"><i aria-hidden="true">👥</i>Coaches</button>
         <button role="tab" aria-selected="false" data-tab="live"><i aria-hidden="true">🎥</i>Live trading room</button>
         <button role="tab" aria-selected="false" data-tab="beta" id="beta-tab" class="beta-tab" hidden><i aria-hidden="true">⭐</i>Premium Beta</button>
@@ -135,6 +136,24 @@
           <li>Losses are part of trading. Size every trade so one loss can't hurt you.</li>
           <li>For SkyTeam members only. Please don't share them.</li>
         </ul>
+      </div>
+    </section>
+
+    <section data-panel="chat" hidden>
+      <div class="chat-shell card">
+        <nav class="chat-rooms" id="chat-rooms" aria-label="Chat rooms"><p class="dim">Loading rooms…</p></nav>
+        <div class="chat-main">
+          <header class="chat-head">
+            <div><h2 id="chat-title">Chat</h2><p class="dim" id="chat-about"></p></div>
+            <span class="chat-online" id="chat-online" aria-live="polite"></span>
+          </header>
+          <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Messages"></div>
+          <form class="chat-compose" id="chat-form" autocomplete="off">
+            <textarea id="chat-input" rows="1" maxlength="1000" placeholder="Write a message…" aria-label="Message"></textarea>
+            <button class="btn" id="chat-send" type="submit">Send</button>
+          </form>
+          <p class="chat-foot dim" id="chat-foot">Be kind. Trade ideas here are education, not financial advice. Don't share personal details, account numbers or sign-in codes.</p>
+        </div>
       </div>
     </section>
 

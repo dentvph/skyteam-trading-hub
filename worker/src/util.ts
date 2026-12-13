@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** Member chat rooms (one Durable Object per room). */
+  CHAT: DurableObjectNamespace;
   /** Coach images and videos (Cloudflare R2). Optional: uploads switch off without it. */
   MEDIA?: R2Bucket;
   ASSETS: Fetcher;

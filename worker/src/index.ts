@@ -1,5 +1,7 @@
 import * as live from "./live";
 import * as links from "./links";
+import * as chat from "./chat";
+export { ChatRoom } from "./chat";
 import * as crm from "./crm";
 import { economicCalendar, marketBrief } from "./feeds";
 import { createLead, leadToken, returningLead } from "./leads";
@@ -27,6 +29,7 @@ const routes: [string, string, Handler][] = [
   ["GET", "/api/members/me", (env, req) => members.memberMe(env, req)],
   ["GET", "/api/members/live", (env, req) => live.memberLive(env, req)],
   ["GET", "/api/members/links", (env, req) => links.memberLinks(env, req)],
+  ["GET", "/api/chat/rooms", (env, req) => chat.listRooms(env, req)],
   ["GET", "/api/members/plans", (env, req) => plans.memberPlans(env, req)],
   ["POST", "/api/plans/webhook", (env, req) => plans.receive(env, req)],
   ["GET", "/api/crm/plans/webhook", (env, req) => plans.getWebhook(env, req)],
@@ -131,6 +134,9 @@ export default {
     if (request.method !== "GET" && !sameOrigin && !crossAllowed) {
       return json({ error: "This request must come from the SkyTeam website." }, 403);
     }
+
+    // Member chat: WebSocket upgrade goes straight to the room (the 101 response can't be modified).
+    if (url.pathname === "/api/chat/ws" && request.method === "GET") return chat.connect(env, request);
 
     // Coach images and videos: binary responses with Range support.
     if (url.pathname.startsWith("/api/media/") && request.method === "GET") {
