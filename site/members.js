@@ -82,8 +82,140 @@
     if (name === 'coaches') refreshApp().catch(() => {});
     if (name === 'coaches') loadCoaches();
     if (name === 'calendar') loadCalendar();
+    if (name === 'accm') loadLinks();
+    if (name === 'chat') openChat(); else closeChat();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  // ---------- Chat rooms (WebSocket per open room; reconnects on its own) ----------
+  const chat = { rooms: [], room: null, ws: null, me: null, retry: 0, timer: null, oldest: null, more: true };
+  const chatLog = () => $('#chat-log');
+  function chatTime(iso) {
+    const d = new Date(iso), today = new Date().toDateString() === d.toDateString();
+    return d.toLocaleString([], today ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  function chatBubble(m) {
+    const mine = chat.me && m.memberId === chat.me.id;
+    const row = el('div', `chat-msg${mine ? ' mine' : ''}${m.deleted ? ' gone' : ''}`); row.dataset.id = m.id;
+    const meta = el('div', 'chat-meta');
+    meta.append(el('strong', '', mine ? 'You' : m.name));
+    if (m.role === 'coach') meta.append(el('span', 'chat-badge', 'Coach'));
+    if (m.role === 'team') meta.append(el('span', 'chat-badge team', 'SkyTeam'));
+    meta.append(el('time', '', chatTime(m.at)));
+    const body = el('div', 'chat-body', m.deleted ? 'Message deleted' : m.body);
+    row.append(meta, body);
+    if (!m.deleted && (mine || chat.me?.canModerate)) {
+      const del = el('button', 'chat-del', 'Delete'); del.type = 'button';
+      del.addEventListener('click', () => { if (confirm('Delete this message for everyone?')) chatSend({ type: 'delete', id: m.id }); });
+      meta.append(del);
+    }
+    return row;
+  }
+  function chatScrolledDown() { const l = chatLog(); return l.scrollHeight - l.scrollTop - l.clientHeight < 80; }
+  function chatSend(obj) { if (chat.ws?.readyState === 1) chat.ws.send(JSON.stringify(obj)); }
+  function chatStatus(text) { $('#chat-online').textContent = text; }
+  function renderRooms() {
+    $('#chat-rooms').replaceChildren(...chat.rooms.map(r => {
+      const b = el('button', `chat-room${chat.room?.id === r.id ? ' on' : ''}`); b.type = 'button';
+      b.append(el('span', 'chat-room-icon', r.icon), el('span', '', r.name));
+      b.addEventListener('click', () => { if (chat.room?.id !== r.id) joinRoom(r); });
+      return b;
+    }));
+  }
+  async function openChat() {
+    if (!chat.rooms.length) {
+      try { chat.rooms = (await api('/api/chat/rooms')).rooms; }
+      catch { $('#chat-rooms').innerHTML = '<p class="dim">Couldn\'t load the chat rooms. Refresh the page to try again.</p>'; return; }
+    }
+    joinRoom(chat.room || chat.rooms[0]);
+  }
+  function closeChat() {
+    clearTimeout(chat.timer);
+    if (chat.ws) { chat.ws.onclose = null; chat.ws.close(1000); chat.ws = null; }
+  }
+  function joinRoom(r) {
+    closeChat();
+    chat.room = r; chat.oldest = null; chat.more = true; chat.retry = 0; renderRooms();
+    $('#chat-title').textContent = `${r.icon} ${r.name}`; $('#chat-about').textContent = r.about;
+    chatLog().replaceChildren(el('p', 'dim chat-empty', 'Connecting…'));
+    const input = $('#chat-input'), send = $('#chat-send');
+    input.disabled = send.disabled = !r.canPost;
+    input.placeholder = r.canPost ? 'Write a message…' : 'Read only';
+    connectRoom();
+  }
+  function connectRoom() {
+    const r = chat.room; if (!r) return;
+    chatStatus('Connecting…');
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/chat/ws?room=${encodeURIComponent(r.id)}`);
+    chat.ws = ws;
+    ws.onmessage = ev => {
+      let d; try { d = JSON.parse(ev.data); } catch { return; }
+      const log = chatLog();
+      if (d.type === 'hello') {
+        chat.me = d.me; chat.retry = 0;
+        log.replaceChildren(...(d.messages.length ? d.messages.map(chatBubble) : [el('p', 'dim chat-empty', chat.room.canPost ? 'No messages yet. Say hi! 👋' : 'No announcements yet.')]));
+        chat.oldest = d.messages[0]?.id || null; chat.more = d.messages.length >= 60;
+        log.scrollTop = log.scrollHeight;
+      } else if (d.type === 'message') {
+        const down = chatScrolledDown() || (chat.me && d.message.memberId === chat.me.id);
+        log.querySelector('.chat-empty')?.remove();
+        log.append(chatBubble(d.message));
+        if (down) log.scrollTop = log.scrollHeight;
+      } else if (d.type === 'older') {
+        const h = log.scrollHeight;
+        log.prepend(...d.messages.map(chatBubble));
+        chat.oldest = d.messages[0]?.id || chat.oldest; chat.more = d.messages.length >= 60;
+        log.scrollTop = log.scrollHeight - h;
+      } else if (d.type === 'deleted') {
+        const old = log.querySelector(`.chat-msg[data-id="${d.id}"]`);
+        if (old) { const meta = old.querySelector('.chat-meta'); old.classList.add('gone'); old.querySelector('.chat-body').textContent = 'Message deleted'; meta.querySelector('.chat-del')?.remove(); }
+      } else if (d.type === 'presence') {
+        chatStatus(`● ${d.online} online`);
+      } else if (d.type === 'error') {
+        $('#chat-foot').textContent = d.error; $('#chat-foot').classList.add('chat-warn');
+        setTimeout(() => { $('#chat-foot').classList.remove('chat-warn'); $('#chat-foot').textContent = 'Be kind. Trade ideas here are education, not financial advice. Don\'t share personal details, account numbers or sign-in codes.'; }, 6000);
+      }
+    };
+    ws.onclose = ev => {
+      if (chat.ws !== ws) return;
+      chat.ws = null;
+      if (ev.code === 1008 || ev.code === 4401) { chatStatus('Signed out'); return; }
+      const wait = Math.min(15000, 1000 * 2 ** chat.retry++);
+      chatStatus('Reconnecting…');
+      chat.timer = setTimeout(connectRoom, wait);
+    };
+  }
+  $('#chat-log').addEventListener('scroll', () => {
+    if (chatLog().scrollTop < 40 && chat.more && chat.oldest) { chat.more = false; chatSend({ type: 'older', before: chat.oldest }); }
+  });
+  $('#chat-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('#chat-input'), body = input.value.trim();
+    if (!body || chat.ws?.readyState !== 1) return;
+    chatSend({ type: 'send', body }); input.value = ''; input.style.height = '';
+  });
+  $('#chat-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chat-form').requestSubmit(); }
+  });
+  $('#chat-input').addEventListener('input', e => { const t = e.target; t.style.height = ''; t.style.height = Math.min(140, t.scrollHeight) + 'px'; });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && chat.room && !chat.ws && !$('[data-panel=chat]').hidden) { clearTimeout(chat.timer); connectRoom(); } });
+
+  // ---------- ACCM dashboard links (members only, from /api/members/links) ----------
+  async function loadLinks() {
+    const grid = $('#links-grid');
+    try {
+      const { links } = await api('/api/members/links');
+      if (!links.length) { grid.innerHTML = '<p class="dim">No links yet. The team adds them in the CRM.</p>'; return; }
+      grid.replaceChildren(...links.map(l => {
+        const a = document.createElement('a');
+        a.className = 'link-card'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        const host = new URL(l.url).hostname.replace(/^www\./, '');
+        a.append(el('strong', '', l.title), el('span', 'link-host', host + ' ↗'));
+        if (l.note) a.append(el('span', 'link-note', l.note));
+        return a;
+      }));
+    } catch { grid.innerHTML = '<p class="dim">Couldn\'t load the links. Refresh the page to try again.</p>'; }
+  }
 
   // ---------- Economic calendar (TradingView widget, loaded only when the tab is opened) ----------
   const econ = { imp: '1', cty: 'us,eu,gb,jp,ca,au,cn,ch,nz', key: '' };

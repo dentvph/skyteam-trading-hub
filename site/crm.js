@@ -48,7 +48,7 @@
   function showTab(name) {
     $$('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
-    ({ leads: loadLeads, members: loadMembers, team: () => { loadTeam(); loadCoachesAdmin(); }, hub: () => { loadLive(); loadPlansHook(); } })[name]();
+    ({ leads: loadLeads, members: loadMembers, team: () => { loadTeam(); loadCoachesAdmin(); }, hub: () => { loadLive(); loadLinks(); loadPlansHook(); } })[name]();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -246,6 +246,29 @@
       const r = await api('/api/crm/live', { method: 'PUT', body: { zoomUrl: f.zoomUrl.value, note: f.note.value } });
       f.zoomUrl.value = r.zoomUrl; say($('#live-msg'), r.zoomUrl ? 'Saved. Members see the Join button now.' : 'Saved. The live room is hidden.', 'ok'); loadLive();
     } catch (err) { say($('#live-msg'), err.message); }
+    finally { done(); }
+  });
+
+  // ---------- Member Hub settings: ACCM dashboard links ----------
+  async function loadLinks() {
+    const f = $('#links-form');
+    try {
+      const s = await api('/api/crm/links');
+      f.links.value = s.links.map(l => [l.title, l.url, l.note].filter(Boolean).join(' | ')).join('\n');
+      $('#links-updated').textContent = s.updatedAt ? `Last saved ${when(s.updatedAt)} by ${s.updatedBy}` : 'Not set yet';
+    } catch (err) { say($('#links-msg'), err.message); }
+  }
+  $('#links-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, done = busy($('#links-save'), 'Saving…');
+    const links = f.links.value.split('\n').map(s => s.trim()).filter(Boolean).map(line => {
+      const [title = '', url = '', ...rest] = line.split('|').map(s => s.trim());
+      return /^https?:/i.test(title) && !url ? { title: '', url: title, note: '' } : { title, url, note: rest.join(' | ') };
+    });
+    try {
+      const r = await api('/api/crm/links', { method: 'PUT', body: { links } });
+      say($('#links-msg'), `Saved ${r.links.length} link${r.links.length === 1 ? '' : 's'}. Members see them in Member Hub → ACCM dashboard.`, 'ok'); loadLinks();
+    } catch (err) { say($('#links-msg'), err.message); }
     finally { done(); }
   });
 

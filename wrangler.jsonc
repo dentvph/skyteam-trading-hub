@@ -25,6 +25,9 @@
   ],
   // Coach images and videos. The deploy workflow creates the bucket the first time (R2 must be enabled on the account).
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "skyteam-media" }],
+  // Member chat rooms: one Durable Object (with its own SQLite) per room. Works on the Workers Free plan.
+  "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "ChatRoom" }] },
+  "migrations": [{ "tag": "chat-v1", "new_sqlite_classes": ["ChatRoom"] }],
   "vars": {
     // Who may sign in to the CRM as owner. Comma-separated. Not secret.
     "OWNER_EMAILS": "dennis@skyteamtradinghub.com",

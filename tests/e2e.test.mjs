@@ -348,6 +348,28 @@ test('live trading room: team sets the Zoom link, only signed-in members see it'
   assert.equal((await member('/api/crm/live')).status, 401, 'members cannot read or change the settings');
 });
 
+test('ACCM dashboard links: starter links, team edits them, only signed-in members see them', async () => {
+  const owner = await ownerSession();
+  const start = await owner('/api/crm/links');
+  assert.equal(start.status, 200);
+  assert.ok(start.data.links.some(l => l.url === 'https://signalsummary.org/'), 'starter links are there');
+  assert.equal((await owner('/api/crm/links', { method: 'PUT', body: { links: [{ title: 'Bad', url: 'http://plain.example.com' }] } })).status, 400, 'https only');
+  const saved = await owner('/api/crm/links', { method: 'PUT', body: { links: [{ title: 'ACCM', url: 'https://accm.global/', note: 'Account' }, { title: '', url: 'https://signalsummary.org/' }] } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  assert.equal(saved.data.links[1].title, 'signalsummary.org', 'empty name falls back to the site name');
+
+  assert.equal((await client()('/api/members/links')).status, 401, 'anonymous visitors never get the links');
+  const email = `links-${run}@example.com`;
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Links Member', email, uid: `LNK${run}` } })).status, 200);
+  const member = client(); const ip = { 'cf-connecting-ip': '203.0.113.85' }; // own address: keeps the shared code limit for later tests
+  const lreq = await member('/api/members/auth/request', { method: 'POST', body: { identifier: email }, headers: ip });
+  assert.equal((await member('/api/members/auth/verify', { method: 'POST', body: { challenge: lreq.data.challenge, code: lreq.data.devCode }, headers: ip })).status, 200);
+  const got = await member('/api/members/links');
+  assert.equal(got.status, 200);
+  assert.deepEqual(got.data.links.map(l => l.url), ['https://accm.global/', 'https://signalsummary.org/']);
+  assert.equal((await member('/api/crm/links', { method: 'PUT', body: { links: [] } })).status, 401, 'members cannot change the links');
+});
+
 test('owner can import contacts from a CSV; same email is never added twice', async () => {
   const owner = await ownerSession();
   const rows = [
@@ -703,4 +725,75 @@ test('coach-post alerts: member switches on, a coach post arrives encrypted and 
     await new Promise(r => setTimeout(r, 1500));
     assert.equal(received.length, 2, 'gone device was dropped after the 410');
   } finally { srv.close(); }
+});
+
+test('chat rooms: members talk in real time, announcements are read-only, only own or moderated deletes', async () => {
+  const owner = await ownerSession();
+  const ip = { 'cf-connecting-ip': '203.0.113.86' }; // own address: keeps the shared code limit for other tests
+  async function memberOn(name, email, uid) {
+    assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name, email, uid } })).status, 200);
+    const c = client();
+    const r = await c('/api/members/auth/request', { method: 'POST', body: { identifier: email }, headers: ip });
+    assert.equal((await c('/api/members/auth/verify', { method: 'POST', body: { challenge: r.data.challenge, code: r.data.devCode }, headers: ip })).status, 200);
+    return c;
+  }
+  const ana = await memberOn('Ana Reyes Santos', `chat-a-${run}@example.com`, `CHA${run}`);
+  const ben = await memberOn('Ben Cruz', `chat-b-${run}@example.com`, `CHB${run}`);
+
+  assert.equal((await client()('/api/chat/rooms')).status, 401, 'signed-out visitors get nothing');
+  const rooms = (await ana('/api/chat/rooms')).data.rooms;
+  assert.deepEqual(rooms.map(r => r.id), ['lounge', 'gold', 'nas', 'news']);
+  assert.equal(rooms.find(r => r.id === 'news').canPost, false, 'members only read announcements');
+
+  const wsBase = BASE.replace(/^http/, 'ws') + '/api/chat/ws?room=';
+  function open(who, room, origin = BASE) {
+    const ws = new WebSocket(wsBase + room, { headers: { cookie: who.cookieHeader(), origin } });
+    const inbox = []; const waiters = [];
+    ws.onmessage = ev => { const d = JSON.parse(ev.data); inbox.push(d); waiters.splice(0).forEach(w => w()); };
+    const next = async (type, pred = () => true) => {
+      for (let i = 0; i < 50; i++) {
+        const hit = inbox.find(d => d.type === type && pred(d));
+        if (hit) { inbox.splice(inbox.indexOf(hit), 1); return hit; }
+        await new Promise(r => { waiters.push(r); setTimeout(r, 100); });
+      }
+      throw new Error(`no ${type} message`);
+    };
+    const ready = new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    return { ws, next, ready, send: o => ws.send(JSON.stringify(o)) };
+  }
+
+  // Cross-site pages can't open a member's chat.
+  const evil = open(ana, 'lounge', 'https://evil.example.com');
+  await assert.rejects(evil.ready);
+
+  const a = open(ana, 'lounge'); await a.ready;
+  const helloA = await a.next('hello');
+  const b = open(ben, 'lounge'); await b.ready;
+  await b.next('hello');
+  assert.equal((await a.next('presence', d => d.online === 2)).online, 2);
+
+  a.send({ type: 'send', body: 'Hi team <b>gold</b> looks heavy' });
+  const got = await b.next('message');
+  assert.equal(got.message.body, 'Hi team <b>gold</b> looks heavy', 'text kept as text');
+  assert.equal(got.message.name, 'Ana S.', 'surname shortened');
+  assert.equal(got.message.memberId, helloA.me.id);
+
+  b.send({ type: 'delete', id: got.message.id });
+  assert.match((await b.next('error')).error, /only delete your own/);
+  a.send({ type: 'delete', id: got.message.id });
+  assert.equal((await b.next('deleted')).id, got.message.id);
+
+  for (let i = 0; i < 6; i++) b.send({ type: 'send', body: `spam ${i}` });
+  assert.match((await b.next('error')).error, /Slow down/);
+
+  const late = open(ben, 'lounge'); await late.ready;
+  const history = (await late.next('hello')).messages;
+  assert.ok(history.some(m => m.id === got.message.id && m.deleted && !m.body), 'history keeps the deleted marker, not the text');
+  assert.ok(history.some(m => m.body === 'spam 0'));
+
+  const news = open(ana, 'news'); await news.ready; await news.next('hello');
+  news.send({ type: 'send', body: 'can I post?' });
+  assert.match((await news.next('error')).error, /Only coaches/);
+
+  for (const s of [a, b, late, news]) s.ws.close();
 });
