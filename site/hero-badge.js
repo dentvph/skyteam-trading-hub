@@ -97,10 +97,11 @@ async function boot() {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (e) { stage.classList.add('no3d'); return; }
+  } catch (e) { stage.classList.add('no3d'); if (fallbackImg) fallbackImg.hidden = false; return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
+  if (fallbackImg) fallbackImg.remove();      // 3D works: the flat picture must never show next to it
   stage.prepend(renderer.domElement);
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
