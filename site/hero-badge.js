@@ -156,7 +156,10 @@ async function boot() {
   function layout() {
     const w = canvas.clientWidth || stage.clientWidth, h = canvas.clientHeight || stage.clientHeight;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h;
+    // Desktop (pass beside the text): bring the pass closer so it fills the space like on phones.
+    camera.position.z = innerWidth > 800 ? 9 : 12;
+    camera.updateProjectionMatrix();
     halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     // Side-by-side layout: find where the hero text ends and keep the pass to its right.
     wallX = -Infinity;
