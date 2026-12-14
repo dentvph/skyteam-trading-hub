@@ -146,6 +146,8 @@ async function boot() {
   // ---------- rope physics ----------
   const N = 12;
   let halfH = 2.8, anchor = new THREE.Vector3(0, 3.1, -0.02), segL = 0.2;
+  let wallX = -Infinity;                      // the pass never swings left of this (keeps the hero text clear)
+  const SAFE = W * 0.5 + H * 0.3;             // half the pass plus room for it to tilt while swinging
   const P = Array.from({ length: N }, () => ({ x: 0, y: 0, px: 0, py: 0 }));
   const curvePts = Array.from({ length: N }, () => new THREE.Vector3());
   const curve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal');
@@ -155,7 +157,20 @@ async function boot() {
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    anchor.set(0, halfH + 0.25, -0.02);
+    // Side-by-side layout: find where the hero text ends and keep the pass to its right.
+    wallX = -Infinity;
+    const copy = document.querySelector('.astra-hero-copy'), cr = canvas.getBoundingClientRect();
+    if (copy && cr.width) {
+      let textRight = 0; const range = document.createRange(), walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) { range.selectNodeContents(walk.currentNode); for (const q of range.getClientRects()) textRight = Math.max(textRight, q.right); }
+      for (const el of copy.querySelectorAll('.hero-actions > *')) textRight = Math.max(textRight, el.getBoundingClientRect().right);
+      const copyBox = copy.getBoundingClientRect();
+      if (copyBox.bottom > cr.top + 40 && textRight > cr.left) {
+        const halfW = halfH * camera.aspect;
+        wallX = ((textRight + 24 - cr.left) / cr.width * 2 - 1) * halfW;
+      }
+    }
+    anchor.set(Math.max(0, wallX + SAFE), halfH + 0.25, -0.02);
     // place the clip ~30% down the canvas
     const clipY = halfH - (h < 480 ? 0.24 : 0.22) * 2 * halfH;
     segL = (anchor.y - clipY) / (N - 1);
@@ -164,7 +179,7 @@ async function boot() {
   function place(drop) {
     for (let i = 0; i < N; i++) {
       const p = P[i];
-      if (drop && !reduce) { p.x = anchor.x + i * 0.09; p.y = anchor.y + (N - 1 - i) * 0.02 + i * segL * 0.15; }
+      if (drop && !reduce) { p.x = anchor.x + i * (wallX > -Infinity ? 0.04 : 0.09); p.y = anchor.y + (N - 1 - i) * 0.02 + i * segL * 0.15; }
       else { p.x = anchor.x; p.y = anchor.y - i * segL; }
       p.px = p.x; p.py = p.y;
     }
@@ -172,6 +187,7 @@ async function boot() {
 
   layout(); place(true);
   new ResizeObserver(() => { const old = segL; layout(); if (Math.abs(old - segL) > 1e-3) { P[0].x = anchor.x; P[0].y = anchor.y; } }).observe(stage);
+  document.fonts?.ready?.then(() => layout());
 
   const G = -16, DAMP = 0.992, ITER = 22, DT = 1 / 120;
   let dragging = false, target = { x: 0, y: 0 }, grabOff = { x: 0, y: 0 };
@@ -196,6 +212,7 @@ async function boot() {
       end.px = end.x; end.py = end.y; end.x += (anchor.x + tx - end.x) * 0.35; end.y += (anchor.y + ty - end.y) * 0.35;
     }
     P[0].x = anchor.x; P[0].y = anchor.y;
+    if (!dragging && end.x < wallX + SAFE) { end.x += (wallX + SAFE - end.x) * 0.5; }   // soft wall beside the text
     for (let k = 0; k < ITER; k++) {
       for (let i = 0; i < N - 1; i++) {
         const a = P[i], b = P[i + 1];
@@ -275,7 +292,7 @@ async function boot() {
     renderer.render(scene, camera);
   }
   sync(); requestAnimationFrame(frame);
-  window.__badge = { P, get yaw() { return yaw; }, renderer };
+  window.__badge = { P, get yaw() { return yaw; }, renderer, camera, badge, THREE };
 }
 
 boot();
