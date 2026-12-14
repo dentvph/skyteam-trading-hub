@@ -204,7 +204,7 @@ body:has(.hero) .community-entry-art{background:radial-gradient(ellipse at 80% 5
 .astra-hero>.container,.astra-hero .hero-meta{position:relative;z-index:1}
 
 /* ---------- Hero: 3D SkyTeam member pass on a lanyard ---------- */
-.astra-hero .badge-stage{position:relative;min-width:0;height:min(78svh,640px);min-height:520px}
+.astra-hero .badge-stage{position:relative;z-index:1;min-width:0;height:min(78svh,640px);min-height:520px}
 .astra-hero .badge-stage canvas{position:absolute;inset:-40px -40px 0 -40px;width:calc(100% + 80px)!important;height:calc(100% + 40px)!important;touch-action:pan-y}
 .astra-hero .badge-stage canvas.grabbing{cursor:grabbing}
 .astra-hero .badge-hint{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:#8fa3c0;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none;transition:opacity .4s}
