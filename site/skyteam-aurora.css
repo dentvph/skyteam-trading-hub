@@ -215,5 +215,6 @@ body:has(.hero) .community-entry-art{background:radial-gradient(ellipse at 80% 5
   .astra-hero .badge-stage{height:400px;min-height:0;margin:-6px 0 -10px}
   .astra-hero .badge-stage canvas{inset:-16px -20px 0 -20px;width:calc(100% + 40px)!important;height:calc(100% + 16px)!important}
 }
+.astra-hero>canvas.badge-overlay{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:5;pointer-events:none}
 /* Side-by-side widths: the pass's canvas never reaches over the hero text */
 @media (min-width:801px) and (max-width:1180px){.astra-hero .badge-stage canvas{inset:-40px -40px 0 0;width:calc(100% + 40px)!important;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28px);mask-image:linear-gradient(90deg,transparent 0,#000 28px)}}

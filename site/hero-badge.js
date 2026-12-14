@@ -7,6 +7,7 @@ import { RoomEnvironment } from '/vendor/RoomEnvironment.js';
 const stage = document.getElementById('badgeStage');
 const fallbackImg = document.getElementById('badgeFallback');
 const hint = stage && stage.querySelector('.badge-hint');
+const hero = stage && (stage.closest('.astra-hero') || stage.parentElement);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const GOLD = '#F2B636', SKY = '#3D9BFF', NAVY = '#071428', CARD = '#0C1B33', WHITE = '#F4F8FF', DIM = '#8FA3C0';
@@ -153,14 +154,27 @@ async function boot() {
   const curvePts = Array.from({ length: N }, () => new THREE.Vector3());
   const curve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal');
 
+  // Desktop: the canvas covers the whole hero and sits in front of everything, so a swing is never cut off
+  // at the edge of the right column. Clicks still reach the page underneath; only the pass itself is grabbed.
+  let overlay = false, stageTopY = 0, stageHalfH = 0;
+  function placeCanvas() {
+    overlay = innerWidth > 800 && !!hero;
+    if (overlay && canvas.parentElement !== hero) { hero.appendChild(canvas); canvas.classList.add('badge-overlay'); }
+    if (!overlay && canvas.parentElement !== stage) { stage.prepend(canvas); canvas.classList.remove('badge-overlay'); }
+  }
   function layout() {
+    placeCanvas();
     const w = canvas.clientWidth || stage.clientWidth, h = canvas.clientHeight || stage.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Desktop (pass beside the text): bring the pass closer so it fills the space like on phones.
-    camera.position.z = innerWidth > 800 ? 9 : 12;
+    const sr = stage.getBoundingClientRect(), cr0 = canvas.getBoundingClientRect();
+    const stageH = sr.height + 40;               // the area the pass hung in before (stage plus 40px above)
+    // Same on-screen size as before: camera distance grows with the canvas height.
+    camera.position.z = overlay ? 9 * (h / stageH) : 12;
     camera.updateProjectionMatrix();
     halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    stageHalfH = overlay ? halfH * stageH / h : halfH;
+    stageTopY = overlay ? (1 - (sr.top - 40 - cr0.top) / cr0.height * 2) * halfH : halfH;
     // Side-by-side layout: find where the hero text ends and keep the pass to its right.
     wallX = -Infinity;
     const copy = document.querySelector('.astra-hero-copy'), cr = canvas.getBoundingClientRect();
@@ -174,9 +188,10 @@ async function boot() {
         wallX = ((textRight + 24 - cr.left) / cr.width * 2 - 1) * halfW;
       }
     }
-    anchor.set(Math.max(0, wallX + SAFE), halfH + 0.25, -0.02);
-    // place the clip ~30% down the canvas
-    const clipY = halfH - (h < 480 ? 0.24 : 0.22) * 2 * halfH;
+    const centerX = overlay ? ((sr.left + sr.width / 2 - cr0.left) / cr0.width * 2 - 1) * halfH * camera.aspect : 0;
+    anchor.set(Math.max(centerX, wallX + SAFE), stageTopY + 0.25, -0.02);
+    // place the clip ~22% down the pass's area
+    const clipY = stageTopY - (stageH < 480 ? 0.24 : 0.22) * 2 * stageHalfH;
     segL = (anchor.y - clipY) / (N - 1);
   }
 
@@ -190,7 +205,8 @@ async function boot() {
   }
 
   layout(); place(true);
-  new ResizeObserver(() => { const old = segL; layout(); if (Math.abs(old - segL) > 1e-3) { P[0].x = anchor.x; P[0].y = anchor.y; } }).observe(stage);
+  const ro = new ResizeObserver(() => { const old = segL, ax = anchor.x; layout(); if (Math.abs(old - segL) > 1e-3 || Math.abs(ax - anchor.x) > 1e-3) { P[0].x = anchor.x; P[0].y = anchor.y; } });
+  ro.observe(stage); if (hero) ro.observe(hero);
   document.fonts?.ready?.then(() => layout());
 
   const G = -16, DAMP = 0.992, ITER = 22, DT = 1 / 120;
@@ -268,20 +284,23 @@ async function boot() {
     return ray.ray.intersectPlane(plane, hit) ? hit : null;
   }
   const overBadge = () => ray.intersectObjects([badge, clip], false).length > 0;
-  canvas.addEventListener('pointermove', e => {
+  const zone = hero || canvas;
+  zone.addEventListener('pointermove', e => {
     const w = toWorld(e); if (!w) return;
     if (dragging) { target.x = w.x + grabOff.x; target.y = w.y + grabOff.y; return; }
-    canvas.style.cursor = overBadge() ? 'grab' : 'default';
+    zone.style.cursor = overBadge() ? 'grab' : '';
   });
-  canvas.addEventListener('pointerdown', e => {
+  zone.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
     const w = toWorld(e); if (!w || !overBadge()) return;
-    dragging = true; started = true; canvas.setPointerCapture(e.pointerId); canvas.classList.add('grabbing');
+    e.preventDefault();
+    dragging = true; started = true; zone.setPointerCapture(e.pointerId); canvas.classList.add('grabbing'); zone.style.cursor = 'grabbing';
     const end = P[N - 1]; grabOff.x = end.x - w.x; grabOff.y = end.y - w.y; target.x = end.x; target.y = end.y;
     if (hint) hint.style.opacity = '0';
   });
-  const release = e => { if (!dragging) return; dragging = false; canvas.classList.remove('grabbing'); try { canvas.releasePointerCapture(e.pointerId); } catch (_) {} };
-  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('dblclick', e => { if (overBadge()) yawVel += 14; });
+  const release = e => { if (!dragging) return; dragging = false; canvas.classList.remove('grabbing'); zone.style.cursor = ''; try { zone.releasePointerCapture(e.pointerId); } catch (_) {} };
+  zone.addEventListener('pointerup', release); zone.addEventListener('pointercancel', release);
+  zone.addEventListener('dblclick', e => { if (toWorld(e) && overBadge()) { e.preventDefault(); yawVel += 14; } });
 
   // ---------- loop ----------
   let visible = true, acc = 0, lastT = performance.now();
