@@ -202,3 +202,16 @@ body:has(.hero) .community-entry-art{background:radial-gradient(ellipse at 80% 5
 .astra-hero .hero-flow{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.95;-webkit-mask-image:linear-gradient(90deg,#0006 0%,#0006 34%,#000 58%);mask-image:linear-gradient(90deg,#0006 0%,#0006 34%,#000 58%)}
 @media (max-width:760px){.astra-hero .hero-flow{-webkit-mask-image:linear-gradient(180deg,#0003 0%,#0003 45%,#000 70%);mask-image:linear-gradient(180deg,#0003 0%,#0003 45%,#000 70%)}}
 .astra-hero>.container,.astra-hero .hero-meta{position:relative;z-index:1}
+
+/* ---------- Hero: 3D SkyTeam member pass on a lanyard ---------- */
+.astra-hero .badge-stage{position:relative;min-width:0;height:min(78svh,640px);min-height:520px}
+.astra-hero .badge-stage canvas{position:absolute;inset:-40px -40px 0 -40px;width:calc(100% + 80px)!important;height:calc(100% + 40px)!important;touch-action:pan-y}
+.astra-hero .badge-stage canvas.grabbing{cursor:grabbing}
+.astra-hero .badge-hint{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:#8fa3c0;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.astra-hero .badge-fallback{display:none;position:absolute;left:50%;top:40px;width:min(300px,70%);transform:translateX(-50%) rotate(-4deg);border-radius:22px;box-shadow:0 40px 80px #02081499}
+.astra-hero .badge-stage.no3d .badge-fallback{display:block}
+.astra-hero .badge-stage.no3d canvas,.astra-hero .badge-stage.no3d .badge-hint{display:none}
+@media (max-width:800px){
+  .astra-hero .badge-stage{height:400px;min-height:0;margin:-6px 0 -10px}
+  .astra-hero .badge-stage canvas{inset:-16px -20px 0 -20px;width:calc(100% + 40px)!important;height:calc(100% + 16px)!important}
+}
