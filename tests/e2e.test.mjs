@@ -42,6 +42,13 @@ async function signIn(call, kind, identifier) {
   assert.equal(ver.status, 200, JSON.stringify(ver.data));
 }
 
+test('member sign-in: the painter is only decoration around the real form', async () => {
+  const page = await (await fetch(BASE + '/members')).text();
+  for (const id of ['identifier-form', 'code-form', 'request-form']) assert.equal(page.split(`id="${id}"`).length, 2, id);
+  assert.ok(page.indexOf('id="paint"') < page.indexOf('id="identifier-form"'));
+  for (const file of ['/painter.js', '/painter.css']) assert.equal((await fetch(BASE + file)).status, 200, file);
+});
+
 test('static pages are served', async () => {
   const call = client();
   for (const p of ['/', '/members', '/crm', '/coach', '/market-watch', '/styles.css', '/assets/sky-logo.png']) {
