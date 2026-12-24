@@ -1,0 +1,39 @@
+// The painter on the member sign-in: he walks in, throws SkyTeam gold on the wall and the sign-in card comes out of it.
+// It is only decoration. The form is the normal one from members.html and works the same; any key, tap or focus shows it at once.
+(() => {
+  'use strict';
+  const view = document.getElementById('login-view'), scene = document.getElementById('paint'); if (!view || !scene) return;
+  const card = scene.querySelector('.card'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
+  const ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+  const cv = el('canvas'), man = el('div', 'paint-man', '<svg viewBox="0 0 120 170"><g data-g="aB"><path d="M58 74 52 98 60 116" style="fill:none;stroke:#0d2c60;stroke-width:13;stroke-linecap:round;stroke-linejoin:round"/></g><g data-g="lB"><path d="M58 112 56 136 52 158" style="fill:none;stroke:#0f2038;stroke-width:13;stroke-linecap:round;stroke-linejoin:round"/><path d="M46 160h17v-5l-9-3h-7z" fill="#f4f4ee"/></g><path d="M44 70q14-10 30 0l3 46q-18 7-35 0z" fill="#123a7a"/><path d="M47 98h27v11q-13 4-27 0z" fill="#0d2c60"/><g data-g="lF"><path d="M61 112 64 136 62 158" style="fill:none;stroke:#17305a;stroke-width:13;stroke-linecap:round;stroke-linejoin:round"/><path d="M56 160h18v-5l-10-3h-7z" fill="#f4f4ee"/></g><g data-g="h"><path d="M52 62h14v10H52z" fill="#bd8357"/><path d="M42 36q0-18 19-18t19 18v11q0 17-19 17T42 47z" fill="#d59a6c"/><path d="M41 38q-2-24 20-24t20 21l12 3q3 3-2 4H46z" fill="#101820"/><circle cx="71" cy="45" r="2.3" fill="#101820"/><path d="M68 55q5 3 8-1" style="fill:none;stroke:#101820;stroke-width:2;stroke-linecap:round"/><path d="M50 48q-3-32 14-33" style="fill:none;stroke:#f4f4ee;stroke-width:4"/><rect x="45" y="41" width="11" height="17" rx="5" fill="#f4f4ee"/></g><g data-g="aF"><path d="M60 76 66 98 74 114" style="fill:none;stroke:#123a7a;stroke-width:13;stroke-linecap:round;stroke-linejoin:round"/><circle cx="75" cy="116" r="5.5" fill="#d59a6c"/><g data-g="b"><path d="M65 118q10-12 20 0" style="fill:none;stroke:#5d6972;stroke-width:2"/><path d="M63 119h24l-3 24H66z" fill="#d4dbdf"/><ellipse class="pt" cx="75" cy="119" rx="12" ry="3.6"/></g></g></svg>'), again = el('button', 'paint-again');
+  cv.setAttribute('aria-hidden', 'true'); man.setAttribute('aria-hidden', 'true'); again.type = 'button'; again.textContent = 'Play it again'; again.hidden = true; scene.append(cv, man, again);
+  const P = { aB: [58, 76], aF: [60, 78], lB: [58, 113], lF: [61, 113], h: [60, 66], b: [75, 117] }, G = {}; for (const k in P) G[k] = man.querySelector('[data-g="' + k + '"]');
+  const rot = (k, d) => G[k].setAttribute("transform", "rotate(" + d.toFixed(1) + " " + P[k][0] + " " + P[k][1] + ")"), paint = "#f0b429"; man.querySelector(".pt").style.fill = paint;
+  const tint = (n) => "color-mix(in srgb," + paint + " " + n + "%,#7a4b00)", INK = [paint, tint(84), "color-mix(in srgb," + paint + " 86%,#fff)"], x = cv.getContext("2d");
+  let run = 0, safe = 0, played = false;
+  const show = () => { clearTimeout(safe); scene.classList.remove('wait'); scene.classList.add('show'); if (!run) again.hidden = still; };
+  const play = () => {
+    cancelAnimationFrame(run); scene.classList.remove("show"); scene.classList.add('wait'); again.hidden = true; safe = setTimeout(show, 5000);  // whatever happens, nobody waits longer than this for the form
+    const W = scene.clientWidth, H = scene.clientHeight, d = Math.min(2, devicePixelRatio || 1), mw = man.offsetWidth, small = W < 620; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+    const bw = card.offsetWidth, bh = card.offsetHeight, cx = W / 2, cy = H / 2 - 14, stop = small ? W * 0.06 : cx - bw / 2 - mw * 1.25, start = -mw * 1.2, end = W + mw, pace = small ? 190 : 330, tIn = (stop - start) / pace, tHit = tIn + 0.86, tGo = tHit + 0.75, tOut = tGo + (end - stop) / pace, drops = [], blobs = [], drips = []; let threw = false, hit = false, t0 = 0, last = 0;
+    const step = (now) => {
+      if (!t0) t0 = last = now; const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const walk = t < tIn || t > tGo, px = t < tIn ? start + pace * t : t < tGo ? stop : stop + pace * (t - tGo), ph = t * 10.5, thr = t >= tIn && t < tGo, u = (t - tIn) / 0.86;
+      man.style.opacity = t < tOut ? 1 : 0; man.style.transform = "translate(" + px.toFixed(1) + "px," + (walk ? -Math.abs(Math.sin(ph)) * 5 : 0).toFixed(1) + "px)";
+      { const s = walk ? Math.sin(ph) : 0, wind = thr ? ease(u / 0.55) : 0, fling = thr ? ease((u - 0.55) / 0.22) : 0, back = thr ? ease((t - tHit - 0.1) / 0.5) : 0, arm = walk ? s * 16 : (34 * wind - 150 * fling) * (1 - back); rot("lF", s * 30); rot("lB", -s * 30); rot("aB", -s * 26); rot("aF", arm); rot("b", walk ? -s * 16 : -arm * (1 - fling * 0.4)); rot("h", thr ? -8 * fling * (1 - back) : s * 2); }
+      if (!threw && t > tIn + 0.53) { threw = true; const hx = px + mw * 0.95, hy = H - 26 - mw; for (let i = 0; i < 64; i++) { const T = 0.3 + Math.random() * 0.12, tx = cx + (Math.random() - 0.5) * bw * 0.8, ty = cy + (Math.random() - 0.5) * bh * 0.7; drops.push({ x: hx, y: hy, vx: (tx - hx) / T, vy: (ty - hy) / T - 700 * T, r: 4 + Math.random() * 13, c: INK[i % 3], life: T }); } }
+      x.clearRect(0, 0, W, H);
+      for (let i = drops.length - 1; i >= 0; i--) { const p = drops[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1400 * dt; if (p.life <= 0) { drops.splice(i, 1); blobs.push({ x: p.x, y: p.y, r: 0, to: 26 + Math.random() * 58, c: p.c, at: t }); continue; } x.fillStyle = p.c; x.beginPath(); x.ellipse(p.x, p.y, p.r * (1 + Math.hypot(p.vx, p.vy) / 1500), p.r * 0.8, Math.atan2(p.vy, p.vx), 0, 7); x.fill(); }
+      if (!hit && t > tHit) { hit = true; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, k = 0.86 + Math.random() * 0.3; blobs.push({ x: cx + Math.cos(a) * bw * 0.42 * k, y: cy + Math.sin(a) * bh * 0.42 * k, r: 0, to: 30 + Math.random() * 46, c: INK[0], at: t }); } blobs.push({ x: cx, y: cy, r: 0, to: Math.max(bw, bh) * 0.46, c: INK[0], at: t }); for (let i = 0; i < 9; i++) drips.push({ x: cx + (i / 8 - 0.5) * bw * 0.86, y: cy + bh * 0.36, len: 30 + Math.random() * 90, w: 7 + Math.random() * 9 }); setTimeout(() => { if (run) show(); }, 260); }
+      const gone = ease((t - tHit - 0.35) / 0.9); if (gone < 1) { x.globalAlpha = 1 - gone; for (const b of blobs) { b.r = b.to * (1 - Math.pow(1 - Math.min(1, (t - b.at) / 0.22), 3)); x.fillStyle = b.c; x.beginPath(); x.arc(b.x, b.y + gone * 40, b.r, 0, 7); x.fill(); } const k = ease((t - tHit) / 0.8); x.strokeStyle = INK[0]; x.lineCap = "round"; for (const q of drips) { x.lineWidth = q.w; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x, q.y + q.len * k); x.stroke(); } x.globalAlpha = 1; }
+      if (t < tOut) run = requestAnimationFrame(step); else { x.clearRect(0, 0, W, H); run = 0; again.hidden = false; }
+    }; run = requestAnimationFrame(step);
+  };
+  again.onclick = play;
+  if (still) return show();
+  const now = () => { if (!run) return; cancelAnimationFrame(run); run = 0; x.clearRect(0, 0, scene.clientWidth, scene.clientHeight); man.style.opacity = 0; show(); };  // somebody wants the form: the scene stops
+  card.addEventListener('focusin', now); scene.addEventListener('pointerdown', now); addEventListener('keydown', now);
+  const first = () => { if (played || view.hidden) return; played = true; let seen = false; try { seen = sessionStorage.getItem('st.painter') === '1'; sessionStorage.setItem('st.painter', '1'); } catch { /* private window */ } if (seen || new URLSearchParams(location.search).get('view') === 'request') show(); else play(); };
+  new MutationObserver(first).observe(view, { attributes: true, attributeFilter: ['hidden'] }); first();
+})();
