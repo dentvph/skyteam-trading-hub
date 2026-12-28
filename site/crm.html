@@ -70,7 +70,7 @@
 
     <section data-panel="members" hidden>
       <div class="toolbar">
-        <select id="member-status"><option value="">All</option><option value="new">🆕 New this week</option><option value="beta">⭐ Beta testers</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="revoked">Revoked</option></select>
+        <select id="member-status"><option value="">All</option><option value="new">🆕 New this week</option><option value="beta">⭐ Beta testers</option><option value="vip">👑 VIP members</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="revoked">Revoked</option></select>
         <span class="dim" id="beta-count" style="flex:1;text-align:center"></span>
         <button class="btn small" id="add-member-toggle">+ Add approved member</button>
       </div>
@@ -99,6 +99,13 @@
         <div class="toolbar" style="margin:0"><button class="btn" type="submit" id="live-save">Save</button><small class="dim" id="live-updated"></small></div>
         <div class="msg" id="live-msg" role="alert"></div>
       </form>
+      <div class="card live-settings" id="ben-admin" style="margin-top:18px">
+        <h3>👑 Lolo Ben's Masterclass (VIP only)</h3>
+        <p class="dim">Upload the file <b>SkyTeam-Lolo-Ben-VIP.json</b> that DENOVIX made. The classes stay in this site's private database, never on GitHub. Then open Member requests and press 👑 Make VIP on an approved member.</p>
+        <p id="ben-state" class="dim">Loading…</p>
+        <div class="toolbar" style="margin:0"><label class="btn small" id="ben-upload" hidden>Upload the class file<input type="file" id="ben-file" accept=".json,application/json" hidden></label></div>
+        <div class="msg" id="ben-msg" role="alert"></div>
+      </div>
       <form class="card live-settings" id="links-form" style="margin-top:18px">
         <h3>🧭 ACCM dashboard links</h3>
         <p class="dim">Shown only to signed-in members (Member Hub → ACCM dashboard). One link per line: <b>Name | https://address | short note</b>. The note is optional. Up to 12 links.</p>

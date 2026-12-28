@@ -48,7 +48,7 @@
   function showTab(name) {
     $$('[role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
-    ({ leads: loadLeads, members: loadMembers, team: () => { loadTeam(); loadCoachesAdmin(); }, hub: () => { loadLive(); loadLinks(); loadPlansHook(); } })[name]();
+    ({ leads: loadLeads, members: loadMembers, team: () => { loadTeam(); loadCoachesAdmin(); }, hub: () => { loadLive(); loadBen(); loadLinks(); loadPlansHook(); } })[name]();
   }
   $$('[role=tab]').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -142,7 +142,7 @@
       if (!status) $('#pending-badge').textContent = pending + reviews.length ? `(${pending + reviews.length})` : '';
       renderReviews(reviews);
       body.replaceChildren();
-      if (!members.length) body.append(el('tr', {}, el('td', { colSpan: 5, className: 'empty', textContent: status === 'beta' ? 'No beta testers yet. Use ⭐ Add to beta on an approved member.' : status === 'new' ? 'No new requests in the last 7 days.' : 'No member requests yet.' })));
+      if (!members.length) body.append(el('tr', {}, el('td', { colSpan: 5, className: 'empty', textContent: status === 'beta' ? 'No beta testers yet. Use ⭐ Add to beta on an approved member.' : status === 'vip' ? 'No VIP members yet. Use 👑 Make VIP on an approved member.' : status === 'new' ? 'No new requests in the last 7 days.' : 'No member requests yet.' })));
       for (const m of members) {
         const actions = el('td');
         if (canEdit()) {
@@ -167,6 +167,12 @@
             try { await api(`/api/crm/members/${m.id}/beta`, { method: 'POST', body: { on: !m.beta } }); loadMembers(); } catch (err) { alert(err.message); }
           });
           actions.append(' ', b);
+          const v = el('button', { className: `btn small ${m.vip ? 'ghost' : 'ok'}`, textContent: m.vip ? 'Remove VIP' : '👑 Make VIP' });
+          v.addEventListener('click', async () => {
+            if (m.vip && !confirm(`Remove VIP from ${m.name}? Lolo Ben's Masterclass closes for them at once.`)) return;
+            try { await api(`/api/crm/members/${m.id}/vip`, { method: 'POST', body: { on: !m.vip } }); loadMembers(); } catch (err) { alert(err.message); }
+          });
+          actions.append(' ', v);
           const c = el('button', { className: `btn small ${m.coach ? 'ghost' : 'ok'}`, textContent: m.coach ? 'Remove coach' : '🎙 Make coach' });
           c.addEventListener('click', async () => {
             if (m.coach && !confirm(`Remove ${m.name} as a coach? Their coach page and posts are hidden (not deleted).`)) return;
@@ -177,7 +183,7 @@
         body.append(el('tr', {},
           el('td', {}, el('b', { textContent: m.name }), el('small', { textContent: m.email }), m.admin_note ? el('small', { textContent: `Note: ${m.admin_note}` }) : null),
           el('td', { textContent: m.vt_uid }),
-          el('td', {}, el('span', { className: `pill ${m.status}`, textContent: m.status }), m.beta ? el('span', { className: 'pill beta', textContent: '⭐ beta' }) : null, m.coach ? el('span', { className: 'pill beta', textContent: '🎙 coach' }) : null, m.reviewed_by ? el('small', { textContent: `by ${m.reviewed_by}` }) : null),
+          el('td', {}, el('span', { className: `pill ${m.status}`, textContent: m.status }), m.beta ? el('span', { className: 'pill beta', textContent: '⭐ beta' }) : null, m.vip ? el('span', { className: 'pill beta', textContent: '👑 VIP' }) : null, m.coach ? el('span', { className: 'pill beta', textContent: '🎙 coach' }) : null, m.reviewed_by ? el('small', { textContent: `by ${m.reviewed_by}` }) : null),
           el('td', {}, el('small', { textContent: when(m.created_at) })),
           actions));
       }
@@ -247,6 +253,27 @@
       f.zoomUrl.value = r.zoomUrl; say($('#live-msg'), r.zoomUrl ? 'Saved. Members see the Join button now.' : 'Saved. The live room is hidden.', 'ok'); loadLive();
     } catch (err) { say($('#live-msg'), err.message); }
     finally { done(); }
+  });
+
+  // ---------- Member Hub settings: Lolo Ben's Masterclass (VIP) ----------
+  async function loadBen() {
+    $('#ben-upload').hidden = !isOwner();
+    try {
+      const { classes, vips } = await api('/api/crm/lolo-ben');
+      $('#ben-state').textContent = `${classes.length ? `${classes.length} classes uploaded, last ${when(classes.map(c => c.updated_at).sort().pop())}` : 'No classes uploaded yet, so members do not see the tab'}. ${vips} VIP ${vips === 1 ? 'member' : 'members'}.${isOwner() ? '' : ' Only the owner can upload.'}`;
+    } catch (err) { $('#ben-state').textContent = err.message; }
+  }
+  $('#ben-file').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const msg = $('#ben-msg');
+    try {
+      let data; try { data = JSON.parse(await file.text()); } catch { throw new Error('That is not the Lolo Ben class file.'); }
+      if (data.kind !== 'lolo-ben-vip' || !Array.isArray(data.classes) || !data.classes.length) throw new Error('That is not the Lolo Ben class file.');
+      for (const [i, c] of data.classes.entries()) { say(msg, `Uploading class ${i + 1} of ${data.classes.length}…`, 'info'); await api(`/api/crm/lolo-ben/${i + 1}`, { method: 'PUT', body: c }); }
+      say(msg, `Done. ${data.classes.length} classes are ready. Now make members VIP in Member requests.`, 'ok');
+    } catch (err) { say(msg, `${err.message} You can upload the file again; nothing is doubled.`); }
+    loadBen();
   });
 
   // ---------- Member Hub settings: ACCM dashboard links ----------

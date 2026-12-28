@@ -1,6 +1,7 @@
 import { notices } from "./email";
 import { REMEMBER_DAYS, createSession, endSession, requireMember, sessionSubject, startChallenge, verifyChallenge } from "./auth";
 import { betaStatus } from "./beta";
+import { vipStatus } from "./vip";
 import { Env, HttpError, clientIp, email, json, nowIso, rateLimit, readJson, str, text } from "./util";
 
 const UID = /^[A-Za-z0-9-]{3,64}$/;
@@ -101,7 +102,7 @@ export async function memberMe(env: Env, request: Request): Promise<Response> {
   const m = await requireMember(env, request);
   // Members who are also active coaches get a "Coach Studio" link in the hub.
   const coach = await env.DB.prepare("SELECT 1 FROM coaches WHERE email = ?1 AND active = 1").bind(String(m.email).toLowerCase()).first();
-  return json({ member: { name: m.name, email: m.email, uid: m.vt_uid, isCoach: !!coach, ...(await betaStatus(env, m.id)) } });
+  return json({ member: { name: m.name, email: m.email, uid: m.vt_uid, isCoach: !!coach, ...(await betaStatus(env, m.id)), ...(await vipStatus(env, m.id)) } });
 }
 
 // ---- Journal (pre-trade checklist + after-the-decision review) ----

@@ -90,6 +90,13 @@ export const notices = {
       "Everything in the terminal is for education and practice. Nothing there is a trade signal.",
     ], { label: "Go to the Member Hub", url: `${site(request)}/members` }),
 
+  vip: (env: Env, request: Request, m: { name: string; email: string }) =>
+    sendNotice(env, m.email, "You're a SkyTeam VIP: Lolo Ben's Masterclass is open", `Welcome to VIP, ${first(m.name)}`, [
+      "Lolo Ben's Masterclass is now open for you: the classes start from zero and go one small step at a time, with drawings and questions.",
+      "To open it: sign in to the Member Hub and press Lolo Ben's Masterclass.",
+      "The classes are for VIP members only, so please don't share them. They are for learning and practice. Nothing in them is a trade signal or a promise of profit.",
+    ], { label: "Open the Member Hub", url: `${site(request)}/members` }),
+
   newRequest: (env: Env, request: Request, r: { name: string; email: string; uid: string; review: boolean }) =>
     sendNotice(env, `${env.OWNER_EMAILS},${env.MANAGER_EMAILS || ""}`.split(","),
       `New member request: ${r.name}${r.review ? " (needs a manual check)" : ""}`, "New Member Hub access request", [

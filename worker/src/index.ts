@@ -7,6 +7,7 @@ import { economicCalendar, marketBrief } from "./feeds";
 import { createLead, leadToken, returningLead } from "./leads";
 import * as beta from "./beta";
 import * as members from "./members";
+import * as vip from "./vip";
 import * as plans from "./plans";
 import * as coaches from "./coaches";
 import * as push from "./push";
@@ -67,6 +68,8 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/members/terminal", (env, req) => beta.openTerminal(env, req)],
   ["GET", "/api/members/terminal/status", (env, req) => beta.terminalStatus(env, req)],
   ["POST", "/api/terminal/journal", (env, req) => beta.practiceJournal(env, req)],
+  ["GET", "/api/members/lolo-ben", (env, req) => vip.listClasses(env, req)],
+  ["GET", "/api/members/lolo-ben/:id", (env, req, _c, id) => vip.readClass(env, req, id)],
   ["GET", "/api/members/journal", (env, req) => members.listJournal(env, req)],
   ["POST", "/api/members/journal", (env, req) => members.saveJournal(env, req)],
   ["PUT", "/api/members/journal/:id", (env, req, _c, id) => members.saveJournal(env, req, id)],
@@ -86,6 +89,9 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/crm/leads/:id/approve", (env, req, _c, id) => crm.approveLead(env, req, id)],
   ["POST", "/api/crm/members/:id", (env, req, _c, id) => crm.reviewMember(env, req, id)],
   ["POST", "/api/crm/members/:id/beta", (env, req, _c, id) => beta.setBeta(env, req, id)],
+  ["POST", "/api/crm/members/:id/vip", (env, req, _c, id) => vip.setVip(env, req, id)],
+  ["GET", "/api/crm/lolo-ben", (env, req) => vip.classesAdmin(env, req)],
+  ["PUT", "/api/crm/lolo-ben/:id", (env, req, _c, id) => vip.saveClass(env, req, id)],
   ["POST", "/api/crm/members/:id/coach", (env, req, _c, id) => coaches.setMemberCoach(env, req, id)],
   ["GET", "/api/crm/team", (env, req) => crm.listTeam(env, req)],
   ["POST", "/api/crm/team", (env, req) => crm.saveTeam(env, req)],

@@ -21,6 +21,8 @@
 <script src="/symbols.js" defer></script>
 <script src="/feed.js" defer></script>
 <script src="/painter.js" defer></script>
+<link rel="stylesheet" href="/lolo-ben.css">
+<script src="/lolo-ben.js" defer></script>
 <script src="/members.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SkyTeam"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#060e1e">
@@ -92,6 +94,7 @@
       <div class="tabs side" role="tablist" aria-orientation="vertical">
         <p class="side-group" role="presentation">Learn</p>
         <button role="tab" aria-selected="true" data-tab="lessons"><i aria-hidden="true">◈</i>Trading lessons</button>
+        <button role="tab" aria-selected="false" data-tab="loloben" id="loloben-tab" hidden><i aria-hidden="true">👑</i>Lolo Ben's Masterclass</button>
         <button role="tab" aria-selected="false" data-tab="plans"><i aria-hidden="true">📋</i>Session plans</button>
         <p class="side-group" role="presentation">Trade</p>
         <button role="tab" aria-selected="false" data-tab="accm"><i aria-hidden="true">🧭</i>ACCM dashboard</button>
@@ -222,6 +225,8 @@
         <li>Questions are seen by the coach and other members: be respectful, and never share account details.</li>
       </ul>
     </section>
+
+    <section data-panel="loloben" id="loloben" hidden></section>
 
     <section data-panel="lessons">
       <div class="lessons">
