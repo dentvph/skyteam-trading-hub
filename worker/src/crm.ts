@@ -174,10 +174,11 @@ export async function listMembers(env: Env, request: Request): Promise<Response>
   // Extra views: beta testers (approved + seat) and new requests from the last 7 days.
   const where = valid ? "WHERE status = ?1"
     : status === "beta" ? "WHERE beta = 1 AND status = 'approved'"
+    : status === "vip" ? "WHERE vip = 1 AND status = 'approved'"
     : status === "new" ? "WHERE created_at >= ?1" : "";
   const args = valid ? [status] : status === "new" ? [new Date(Date.now() - 7 * 86400_000).toISOString()] : [];
   const rows = await env.DB.prepare(
-    `SELECT id, name, email, vt_uid, status, admin_note, created_at, reviewed_at, reviewed_by, beta,
+    `SELECT id, name, email, vt_uid, status, admin_note, created_at, reviewed_at, reviewed_by, beta, vip,
        EXISTS (SELECT 1 FROM coaches c WHERE c.email = members.email AND c.active = 1) AS coach FROM members
      ${where} ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 500`,
   ).bind(...args).all();
@@ -198,8 +199,8 @@ export async function reviewMember(env: Env, request: Request, id: number): Prom
   const note = text(body.note, "Note", 1000);
   const before = await env.DB.prepare("SELECT name, email, status FROM members WHERE id = ?1").bind(id).first<{ name: string; email: string; status: string }>();
   const res = await env.DB.prepare(
-    // Leaving "approved" also frees the member's Premium Beta seat.
-    "UPDATE members SET status = ?1, admin_note = ?2, reviewed_at = ?3, reviewed_by = ?4, beta = CASE WHEN ?1 = 'approved' THEN beta ELSE 0 END WHERE id = ?5",
+    // Leaving "approved" also frees the member's Premium Beta seat and ends VIP.
+    "UPDATE members SET status = ?1, admin_note = ?2, reviewed_at = ?3, reviewed_by = ?4, beta = CASE WHEN ?1 = 'approved' THEN beta ELSE 0 END, vip = CASE WHEN ?1 = 'approved' THEN vip ELSE 0 END WHERE id = ?5",
   ).bind(status, note, nowIso(), user.email, id).run();
   if (!res.meta.changes) throw new HttpError(404, "Member not found.");
   if (status !== "approved") {

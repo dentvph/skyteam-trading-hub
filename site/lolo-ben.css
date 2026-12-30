@@ -1,0 +1,16 @@
+/* Lolo Ben's Masterclass in the Member Hub (VIP) */
+.ben-head{background:radial-gradient(120% 140% at 0 0,#fff4d6 0,#fff 55%);border-color:#f2d48a}
+.ben-head h2,.ben-top h2{margin:4px 0 10px;font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.15}
+.ben-list{list-style:none;margin:18px 0;padding:0;display:grid;gap:8px}
+.ben-row{width:100%;display:flex;align-items:center;gap:14px;text-align:left;min-height:52px;padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text);font:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(30,80,160,.06)}
+.ben-row b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#e8f1fe;color:#174ea6;font-size:14px}
+.ben-row span{flex:1}.ben-row small{color:var(--dim);white-space:nowrap}
+.ben-row:hover:not(:disabled){border-color:var(--blue)}.ben-row:disabled{cursor:default;background:#fbfcfe;color:var(--muted)}
+.ben-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.ben-top h2{flex-basis:100%;margin:6px 0 12px}.ben-top .eyebrow{margin:0}
+.ben-bar{height:6px;border-radius:6px;background:#e1e8f2;overflow:hidden}.ben-bar i{display:block;height:100%;background:#f0b429;transition:width .25s}
+.ben-board{margin:14px 0;border-radius:12px;background:#071322;overflow-x:auto}.ben-board img{display:block;width:100%;height:auto;min-width:560px}
+.ben-points{color:#eaf2fa;padding:20px 24px}.ben-points ul{margin:0;padding-left:20px;font-size:clamp(1rem,2.4vw,1.25rem);line-height:1.7}
+.ben-say{min-height:150px;max-width:74ch}.ben-say h3{margin:0 0 6px;color:var(--blue);font-size:1rem}.ben-say p{font-size:1.09rem;line-height:1.65;margin:0 0 12px}.ben-say .ben-ask{font-weight:600}
+.ben-quiz{display:grid;gap:8px;margin-bottom:12px}.ben-quiz .btn{text-align:left;justify-content:flex-start;min-height:46px;white-space:normal}.ben-quiz .yes{border-color:#0f7a5a!important;background:#e6f6f1!important;color:#0b5e45!important}.ben-quiz .no{border-color:#e7b4b4!important;background:#fdf3f3!important}
+.ben-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ben-nav .btn{min-height:46px}.ben-nav .dim{margin-left:auto}
+@media(prefers-reduced-motion:reduce){.ben-bar i{transition:none}}

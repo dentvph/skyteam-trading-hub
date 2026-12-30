@@ -78,6 +78,7 @@
     if (name === 'journal') loadJournal();
     if (name === 'beta') checkTerminal();
     if (name === 'live') loadLive();
+    if (name === 'loloben') window.LoloBen?.open(); else window.LoloBen?.quiet();
     if (name === 'plans') loadPlans();
     if (name === 'coaches') refreshApp().catch(() => {});
     if (name === 'coaches') loadCoaches();
@@ -568,6 +569,7 @@
       const { member } = await api('/api/members/me');
       $('#hello').textContent = `Welcome back, ${member.name.split(' ')[0]}.`;
       $('#beta-tab').hidden = !member.beta;
+      $('#loloben-tab').hidden = !member.loloBen;
       $('#coach-link').hidden = $('#coach-side').hidden = !member.isCoach;
       // Came from Coach Studio's sign-in button: go straight back once signed in.
       if (member.isCoach && new URLSearchParams(location.search).get('next') === 'coach') { location.replace('/coach'); return; }

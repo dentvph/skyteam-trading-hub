@@ -263,6 +263,50 @@ test('journal: after-trade reviews can carry a daily net result for the calendar
   assert.equal(e.data.net, 25.51); assert.equal(e.data.trades, 2); assert.equal(e.data.currency, 'CAD');
 });
 
+test("Lolo Ben's Masterclass: only a VIP gets a class, only the owner uploads and gives VIP", async () => {
+  const owner = await ownerSession(), email = `vip-${run}@example.com`;
+  assert.equal((await owner('/api/crm/members', { method: 'POST', body: { name: 'Vip Tester', email, uid: `VIP${run}` } })).status, 200);
+  const id = (await owner('/api/crm/members?status=approved')).data.members.find(m => m.email === email).id;
+  // Its own test address, so the shared sign-in limit (10 per 15 minutes) stays free for the other tests.
+  const member = client(), ip = { 'cf-connecting-ip': '203.0.113.77' };
+  const code = await member('/api/members/auth/request', { method: 'POST', body: { identifier: email }, headers: ip });
+  assert.equal((await member('/api/members/auth/verify', { method: 'POST', body: { challenge: code.data.challenge, code: code.data.devCode }, headers: ip })).status, 200);
+  const lesson = { title: 'Test class', minutes: 5, boards: ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'], steps: [{ h: 'Welcome', x: 'Hello from the test.', b: 0 }, { x: 'Which one?', q: [['A', 'B'], 1, 'Because.'], junk: 'x' }] };
+  // Uploading: nobody but the owner, and nothing that could run.
+  assert.equal((await member('/api/crm/lolo-ben/1', { method: 'PUT', body: lesson })).status, 401);
+  for (const bad of ['<svg><script>1</script></svg>', '<svg onload="x()"></svg>', '<img>', '<svg><a href="x">1</a></svg>'])
+    assert.equal((await owner('/api/crm/lolo-ben/1', { method: 'PUT', body: { ...lesson, boards: [bad] } })).status, 400, bad);
+  assert.equal((await owner('/api/crm/lolo-ben/1', { method: 'PUT', body: { ...lesson, steps: [{ x: 'a', b: 4 }] } })).status, 400);
+  assert.equal((await owner('/api/crm/lolo-ben/1', { method: 'PUT', body: lesson })).status, 200);
+
+  // Signed out: nothing. A normal member: titles only.
+  assert.equal((await client()('/api/members/lolo-ben')).status, 401);
+  assert.equal((await client()('/api/members/lolo-ben/1')).status, 401);
+  const seen = await member('/api/members/lolo-ben');
+  assert.equal(seen.data.vip, false); assert.equal(seen.data.classes[0].title, 'Test class');
+  assert.ok(!JSON.stringify(seen.data).includes('Hello from the test'));
+  const no = await member('/api/members/lolo-ben/1');
+  assert.equal(no.status, 403); assert.ok(!JSON.stringify(no.data).includes('Hello from the test'));
+  assert.equal((await member(`/api/crm/members/${id}/vip`, { method: 'POST', body: { on: true } })).status, 401);
+
+  assert.equal((await owner(`/api/crm/members/${id}/vip`, { method: 'POST', body: { on: true } })).status, 200);
+  assert.ok((await owner('/api/crm/members?status=vip')).data.members.some(m => m.id === id));
+  const me = (await member('/api/members/me')).data.member; assert.equal(me.vip, true); assert.ok(me.loloBen >= 1);
+  const yes = await member('/api/members/lolo-ben/1');
+  assert.equal(yes.status, 200); assert.equal(yes.data.steps[0].x, 'Hello from the test.'); assert.equal(yes.data.steps[1].junk, undefined);
+  assert.equal(yes.headers.get('cache-control'), 'no-store');
+  assert.equal((await member('/api/members/lolo-ben/59')).status, 404);
+
+  // Taking VIP away closes it at once; so does revoking the member, and approving again does not bring VIP back.
+  await owner(`/api/crm/members/${id}/vip`, { method: 'POST', body: { on: false } });
+  assert.equal((await member('/api/members/lolo-ben/1')).status, 403);
+  await owner(`/api/crm/members/${id}/vip`, { method: 'POST', body: { on: true } });
+  await owner(`/api/crm/members/${id}`, { method: 'POST', body: { action: 'revoke' } });
+  assert.equal((await member('/api/members/lolo-ben/1')).status, 401);
+  await owner(`/api/crm/members/${id}`, { method: 'POST', body: { action: 'approve' } });
+  assert.equal((await owner('/api/crm/members?status=approved')).data.members.find(m => m.id === id).vip, 0);
+});
+
 test('CRM filters: prospects vs members in Contacts, new and beta views in Member requests', async () => {
   const owner = await ownerSession();
   // A contact whose email belongs to an approved member counts as a member; others are prospects.

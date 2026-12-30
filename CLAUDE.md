@@ -9,6 +9,7 @@ Owner: Dennis (dennis@skyteamtradinghub.com). Managers: jong@ and support@. Time
 - **Contacts** = people from the website forms (video registration). They have **no ACCM UID**.
 - **Member requests** = people who asked for Member Hub access with a UID. Members sign in with an emailed 6-digit code.
 - **Beta** is a separate on/off per approved member (10 seats).
+- **VIP** is a separate on/off per approved member (owner only, no seat limit). It opens **Lolo Ben's Masterclass**. The classes are never in this public repo: the owner uploads the file from DENOVIX in CRM → Member Hub, and they live in the D1 table `vip_classes`. The server gives a class only to a VIP.
 - The Smart Terminal (Premium Beta) runs on Dennis's PC and is reached through the Cloudflare tunnel at terminal.skyteamtradinghub.com.
 - **Coaches** sign in at `/coach` with a team-kind session; coach rights come only from an active row in `coaches` (added by the owner in CRM → Team access). Their images and videos live in the R2 bucket `skyteam-media` (binding `MEDIA`), served only to signed-in members and coaches via `/api/media/<key>`.
 
