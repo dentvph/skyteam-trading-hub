@@ -36,3 +36,10 @@ test('free classes: only the owner uploads, everybody can watch', async () => {
   assert.equal((await send('/api/crm/classes/97', 'DELETE', undefined, undefined, cookie)).status, 200);
   assert.equal((await fetch(BASE + c.video)).status, 404);
 });
+
+test('free classes: visitors who have not registered can reach them from the first page and the pop-up', async () => {
+  const page = await (await fetch(BASE + '/')).text();
+  const at = s => { assert.equal(page.split(s).length, 2, s); return page.indexOf(s); };
+  assert.ok(at('id="community-entry"') < at('id="free-classes"') && at('id="free-classes"') < at('id="landing-content"'));
+  assert.ok(at('id="lead-dialog"') < at('data-classes-first'));
+});
