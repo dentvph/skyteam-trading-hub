@@ -1,6 +1,7 @@
 import * as live from "./live";
 import * as links from "./links";
 import * as chat from "./chat";
+import * as classes from "./classes";
 export { ChatRoom } from "./chat";
 import * as crm from "./crm";
 import { economicCalendar, marketBrief } from "./feeds";
@@ -21,6 +22,8 @@ const routes: [string, string, Handler][] = [
   ["POST", "/api/leads/returning", (env, req) => returningLead(env, req)],
   ["GET", "/api/market-brief", (_e, _r, ctx) => marketBrief(ctx)],
   ["GET", "/api/economic-calendar", (_e, _r, ctx) => economicCalendar(ctx)],
+  ["GET", "/api/classes", (env) => classes.listClasses(env)],
+  ["DELETE", "/api/crm/classes/:id", (env, req, _c, id) => classes.deleteClass(env, req, id)],
 
   ["POST", "/api/members/access-request", (env, req) => members.accessRequest(env, req)],
   ["POST", "/api/members/auth/request", (env, req) => members.memberAuthRequest(env, req)],
@@ -146,7 +149,11 @@ export default {
     let response: Response;
     try {
       const found = match(request.method, url.pathname);
-      if (found === null) response = json({ error: "Not found." }, 404);
+      // Free classes: a video or its cover, by file name.
+      const file = /^\/api\/(crm\/)?classes\/(\d{2}\.(?:mp4|jpg))$/.exec(url.pathname);
+      if (file && !file[1] && ["GET", "HEAD"].includes(request.method)) response = await classes.serveClass(env, request, file[2]);
+      else if (file && file[1] && request.method === "PUT") response = await classes.saveClass(env, request, file[2]);
+      else if (found === null) response = json({ error: "Not found." }, 404);
       else if (found === "method") response = json({ error: "Method not allowed." }, 405);
       else response = await found.handler(env, request, ctx, found.id);
     } catch (error) {
