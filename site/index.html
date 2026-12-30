@@ -30,8 +30,10 @@
 <link rel="stylesheet" href="/skyteam-aurora.css?v=20261214c">
 <link rel="stylesheet" href="/sky3d.css?v=20261214c">
 <link rel="stylesheet" href="/home-light.css?v=20261214c">
-<link rel="stylesheet" href="/classes.css?v=20261229b">
-<script src="/classes.js?v=20261229b" defer></script>
+<link rel="stylesheet" href="/classes.css?v=20261229c">
+<link rel="stylesheet" href="/motion.css?v=20261229c">
+<script src="/motion.js?v=20261229c" defer></script>
+<script src="/classes.js?v=20261229c" defer></script>
 <script type="module" src="/sky3d.js?v=20261214c"></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SkyTeam"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -99,10 +101,6 @@
           <div class="hero-actions"><a class="button button-primary" href="#registration">Join SkyTeam with ACCM <svg class="icon"><use href="#i-arrow"/></svg></a><a class="button button-outline" href="#contact" data-open-lead>Explore the free community</a><button class="astra-video-button" data-open-overview><span>▷</span> Meet SkyTeam</button></div>
           <div class="hero-trust"><span>◇ Education first</span><span>◇ Risk aware</span><span>◇ Canada &amp; Philippines</span></div>
         </div>
-        <div class="badge-stage" id="badgeStage" aria-label="A 3D SkyTeam member pass hanging from a lanyard. Drag it to swing it.">
-          <img class="badge-fallback" id="badgeFallback" hidden alt="SkyTeam member pass: Learn first. Trade responsibly. Free community, live coaches." />
-          <span class="badge-hint">drag the pass ↔ · double-click to flip</span>
-        </div>
       </div>
       <div class="container hero-meta"><span>ARAL MUNA. BAGO SUMABAK.</span><span>GOLD <i>/</i> NASDAQ <i>/</i> US30</span><a href="#learn">Your learning journey ↓</a></div>
     </section>
@@ -150,12 +148,12 @@
           <p class="why-snark">Free signals. No “VIP Telegram”. No “DM me for the strategy”. No rented Lambo in the background.</p>
         </div>
         <div class="why-grid">
-          <article class="why-card"><span class="why-icon" aria-hidden="true">🆓</span><h3>Free community</h3><p>Ask questions, share charts and learn with traders who were exactly where you are. No fee to join.</p></article>
-          <article class="why-card"><span class="why-icon" aria-hidden="true">📈</span><h3>Free coach trade ideas</h3><p>Coaches post the symbol, direction, entry zone, stop loss and targets in the Member Hub. Copy them in one tap, study the reasoning, decide for yourself.</p></article>
-          <article class="why-card"><span class="why-icon" aria-hidden="true">🎙</span><h3>Real coaches, real charts</h3><p>Coach Jong and the team trade the same sessions you do and answer your questions under every post. Real names. No faceless accounts.</p></article>
-          <article class="why-card"><span class="why-icon" aria-hidden="true">🧠</span><h3>Tools that keep you honest</h3><p>Pre-trade checklist, private journal, daily session plans, a news calendar and the SkyTeam Smart Terminal beta. Discipline, built in.</p></article>
-          <article class="why-card"><span class="why-icon" aria-hidden="true">🌏</span><h3>Learn from anywhere</h3><p>Night shift in Toronto, morning coffee in Manila, a laptop on a beach in Palawan. The community, the lessons and the live room go where you go.</p></article>
-          <article class="why-card"><span class="why-icon" aria-hidden="true">🎁</span><h3>ACCM welcome offer</h3><p>Open your ACCM account through SkyTeam and ask us about ACCM's current welcome offer. Read the bonus terms before you deposit.</p></article>
+          <article class="why-card"><svg class="why-art a-chat" viewBox="0 0 192 120" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><rect class="b b1" x="8" y="14" width="96" height="26" rx="13"/><rect class="b b2 me" x="78" y="48" width="104" height="26" rx="13"/><rect class="b b3" x="8" y="82" width="70" height="26" rx="13"/><g class="dots"><circle cx="30" cy="95" r="3"/><circle cx="42" cy="95" r="3"/><circle cx="54" cy="95" r="3"/></g></svg><h3>Free community</h3><p>Ask questions, share charts and learn with traders who were exactly where you are. No fee to join.</p></article>
+          <article class="why-card"><svg class="why-art a-plan" viewBox="0 0 460 120" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><g class="grid"><path d="M0 24H460M0 60H460M0 96H460"/></g><path class="tgt" d="M150 24H452"/><path class="ent" d="M150 74H452"/><path class="stp" d="M150 104H452"/><text x="452" y="18" text-anchor="end">Target</text><text x="452" y="68" text-anchor="end">Entry</text><text x="452" y="98" text-anchor="end">Stop loss</text><path class="px" pathLength="1" d="M4 98 34 84 58 92 88 62 118 76 150 74 182 82 214 60 242 68 274 44 300 52 334 24"/><circle class="tip" r="5"/></svg><h3>Free coach trade ideas</h3><p>Coaches post the symbol, direction, entry zone, stop loss and targets in the Member Hub. Copy them in one tap, study the reasoning, decide for yourself.</p></article>
+          <article class="why-card"><svg class="why-art a-wave" viewBox="0 0 192 120" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><rect x="8" y="51" width="6" height="18" rx="3" style="--d:0.0s"/><rect x="19" y="43" width="6" height="34" rx="3" style="--d:0.7s"/><rect x="30" y="34" width="6" height="52" rx="3" style="--d:0.3s"/><rect x="41" y="46" width="6" height="28" rx="3" style="--d:1.0s"/><rect x="52" y="27" width="6" height="66" rx="3" style="--d:0.6s"/><rect x="63" y="16" width="6" height="88" rx="3" style="--d:0.2s"/><rect x="74" y="37" width="6" height="46" rx="3" style="--d:0.9s"/><rect x="85" y="24" width="6" height="72" rx="3" style="--d:0.5s"/><rect x="96" y="12" width="6" height="96" rx="3" style="--d:0.1s"/><rect x="107" y="31" width="6" height="58" rx="3" style="--d:0.8s"/><rect x="118" y="41" width="6" height="38" rx="3" style="--d:0.4s"/><rect x="129" y="23" width="6" height="74" rx="3" style="--d:0.0s"/><rect x="140" y="35" width="6" height="50" rx="3" style="--d:0.7s"/><rect x="151" y="45" width="6" height="30" rx="3" style="--d:0.3s"/><rect x="162" y="31" width="6" height="58" rx="3" style="--d:1.0s"/><rect x="173" y="48" width="6" height="24" rx="3" style="--d:0.6s"/><rect x="184" y="53" width="6" height="14" rx="3" style="--d:0.2s"/></svg><h3>Real coaches, real charts</h3><p>Coach Jong and the team trade the same sessions you do and answer your questions under every post. Real names. No faceless accounts.</p></article>
+          <article class="why-card"><svg class="why-art a-list" viewBox="0 0 192 120" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><g style="--d:0.0s"><rect x="10" y="16" width="22" height="22" rx="6"/><path class="tick" pathLength="1" d="m15 27 5 5 8-10"/><path class="ln" d="M46 27h118"/></g><g style="--d:0.45s"><rect x="10" y="48" width="22" height="22" rx="6"/><path class="tick" pathLength="1" d="m15 59 5 5 8-10"/><path class="ln" d="M46 59h86"/></g><g style="--d:0.9s"><rect x="10" y="80" width="22" height="22" rx="6"/><path class="tick" pathLength="1" d="m15 91 5 5 8-10"/><path class="ln" d="M46 91h104"/></g></svg><h3>Tools that keep you honest</h3><p>Pre-trade checklist, private journal, daily session plans, a news calendar and the SkyTeam Smart Terminal beta. Discipline, built in.</p></article>
+          <article class="why-card"><svg class="why-art a-fly" viewBox="0 0 192 120" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><path class="arc" d="M22 92C64 6 128 6 170 92"/><circle class="city" cx="22" cy="92" r="6"/><circle class="city" cx="170" cy="92" r="6"/><circle class="plane" r="5"/><text x="4" y="116">Toronto</text><text x="188" y="116" text-anchor="end">Manila</text></svg><h3>Learn from anywhere</h3><p>Night shift in Toronto, morning coffee in Manila, a laptop on a beach in Palawan. The community, the lessons and the live room go where you go.</p></article>
+          <article class="why-card"><svg class="why-art a-pass" viewBox="0 0 192 120" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><rect x="6" y="20" width="150" height="80" rx="12"/><path d="M112 20v80" class="cut"/><path d="M22 44h60M22 60h72M22 76h40" class="ln"/><path class="shine" d="M-40 10 0 10-30 110-70 110Z"/></svg><h3>ACCM welcome offer</h3><p>Open your ACCM account through SkyTeam and ask us about ACCM's current welcome offer. Read the bonus terms before you deposit.</p></article>
         </div>
         <div class="why-story">
           <p class="eyebrow">OUR STORY</p>
@@ -330,8 +328,7 @@
   <dialog class="policy-dialog" id="education-dialog" aria-labelledby="terms-title"><div class="dialog-top"><p class="eyebrow">SKY TEAM TRADING HUB</p><button type="button" class="dialog-close" aria-label="Close educational terms">×</button></div><h2 id="terms-title">Educational terms</h2><p>Sky Team Trading Hub presents general trading education and community information. It is not personalised financial, legal or tax advice, and it is not a promise of returns.</p><p>Trading may result in financial loss. Consider your circumstances and seek qualified independent advice where appropriate before making a financial decision.</p><p>This page does not process deposits, trades or payments. Confirm the current participation options, any costs and their terms directly with the Sky Team community before committing.</p></dialog>
 <script src="economic-calendar.js?v=20261214c" defer></script>
 <script src="/feed.js?v=20261214c" defer></script>
-<script src="/plans-teaser.js?v=20261214c" defer></script><script src="/hero-flow.js?v=20261214c" defer></script>
+<script src="/plans-teaser.js?v=20261214c" defer></script><script type="module" src="/hero-city.js?v=20261229c"></script>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
-<script type="module" src="/hero-badge.js?v=20261214c"></script>
 </body>
 </html>
