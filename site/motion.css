@@ -117,3 +117,19 @@ body:has(.hero) .why-grid{grid-template-columns:repeat(6,1fr)}
 .step{position:relative;overflow:hidden}.step::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#1f6feb1a,#0000 70%)}.step:hover::after{opacity:1}
 
 @media(prefers-reduced-motion:reduce){.motion .astra-hero-copy>*,.stage-info.swap>*{animation:none}.is-stage .class-card,.motion .steps.seen::before{transition:none}}
+
+/* ---- Video and registration box ---- */
+.lead-dialog{border-radius:22px!important}.lead-dialog[data-step=register]{width:min(620px,calc(100% - 24px))!important}
+.lead-dialog-header{display:flex;align-items:center;gap:18px}.lead-dialog-header .lead-mini-brand{margin-right:auto}.lead-dialog-header .member-gate-link{font-size:15px}
+.lead-close{width:44px;height:44px;border:0;border-radius:50%;background:#e8f1fe;color:#174ea6;font:400 26px/1 Inter,Arial,sans-serif;cursor:pointer}.lead-close:hover{background:#d3e4fd}
+.lead-dialog :is(.lead-intro,.lead-consent,label,.lead-video-next>p){font-size:15px!important;line-height:1.55!important}
+.lead-dialog :is(.lead-privacy-note,.lead-privacy-note button,.lead-no-obligation,.lead-video-status,.lead-overview-disclaimer){font-size:14px!important;line-height:1.55!important}
+.lead-dialog input:not([type=checkbox]){font-size:16px!important}.lead-dialog .lead-submit,.lead-video-next>.button{font-size:16px!important}
+.lead-video-next[hidden]{display:none}.lead-done-go{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 20px}.lead-done-go .button{font-size:16px}
+.lead-dialog[open]{animation:up .45s cubic-bezier(.16,1,.3,1)}@media(prefers-reduced-motion:reduce){.lead-dialog[open]{animation:none}}
+body:has(.hero) .inside.sky-classes .entry-classes-next p{color:#f1f7ff}
+@media(min-width:801px) and (max-width:1240px){.nav-classes{display:none}}
+.lead-dialog-header{flex-wrap:nowrap!important}.lead-close{flex:none}.lead-dialog-header .member-gate-link{white-space:nowrap}
+.lead-done-go .button-outline{background:#fff!important;color:#174ea6!important;border:1px solid #b9d0f3!important}
+@media(max-width:600px){.lead-dialog-header{gap:8px}.lead-dialog-header .lead-mini-brand small{display:none}.lead-dialog-header .member-gate-link{font-size:14px}}
+.astra-hero h1,.astra-hero h1 span{padding-bottom:.12em}

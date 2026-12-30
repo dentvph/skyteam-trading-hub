@@ -1,11 +1,8 @@
 (() => {
   const dialog = document.querySelector('#lead-dialog');
-  const entry = document.querySelector('#community-entry');
-  const landing = document.querySelector('#landing-content');
   const videoView = document.querySelector('#lead-video-view');
   const formView = document.querySelector('#lead-form-view');
-  const returningView = document.querySelector('#returning-form-view');
-  const returningForm = document.querySelector('#returning-form');
+  const doneView = document.querySelector('#lead-done-view');
   const form = document.querySelector('#lead-form');
   const error = document.querySelector('#lead-form-error');
   const submit = document.querySelector('#lead-submit');
@@ -18,7 +15,7 @@
   let submitted = remembered(submittedKey);
   let tokenPromise = null;
   let requestId = newRequestId();
-  let source = 'landing:welcome';
+  let source = 'landing:cta';
 
   function newRequestId() {
     if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -40,7 +37,7 @@
   function remember() {
     const until = String(Date.now() + 30 * day);
     for (const storage of ['localStorage', 'sessionStorage']) {
-      try { window[storage].setItem(submittedKey, until); } catch { /* Keep this visit unlocked in memory. */ }
+      try { window[storage].setItem(submittedKey, until); } catch { /* Remembered for this visit only. */ }
     }
   }
   // Preserve successful enquiries made before the video-first welcome flow.
@@ -53,34 +50,20 @@
     submitted = submitted || remembered(submittedKey);
     return submitted;
   }
-  function revealLanding(announce = false) {
-    entry.hidden = true;
-    landing.hidden = false;
-    landing.inert = false;
-    document.querySelector('#skip-content').href = '#main';
-    document.querySelector('#registration-confirmation').hidden = !announce;
-  }
-  function setVideoButton() {
-    const registered = alreadySubmitted();
-    document.querySelector('#lead-access-status').textContent = registered ? 'Your registration is saved' : 'Registration required to explore';
-    continueButton.innerHTML = `${registered ? 'Continue browsing' : 'Register to continue'} <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>`;
-    document.querySelector('#lead-register-note').textContent = registered
-      ? 'Your registration is remembered in this browser. Explore whenever you’re ready.'
-      : 'Name, email, phone and location · Continue to the website after your details are saved.';
-  }
-  function openVideo(origin) {
-    source = origin;
-    if (alreadySubmitted()) revealLanding();
-    videoView.hidden = false;
-    formView.hidden = true;
-    returningView.hidden = true;
-    dialog.dataset.step = 'video';
-    dialog.setAttribute('aria-labelledby', 'lead-title');
-    dialog.setAttribute('aria-describedby', 'lead-intro');
-    setVideoButton();
+  // The website is open to everybody. This box opens only when a visitor asks for the video or the form.
+  function open(step, title, intro) {
+    videoView.hidden = step !== 'video'; formView.hidden = step !== 'register'; doneView.hidden = step !== 'done';
+    dialog.dataset.step = step;
+    dialog.setAttribute('aria-labelledby', title);
+    if (intro) dialog.setAttribute('aria-describedby', intro); else dialog.removeAttribute('aria-describedby');
+    if (step !== 'video') window.SkyOverview.pause();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    document.querySelector('#lead-title').focus({ preventScroll: true });
+    document.getElementById(title).focus({ preventScroll: true });
+  }
+  function openVideo() {
+    document.querySelector('.lead-video-next').hidden = alreadySubmitted();
+    open('video', 'lead-title', 'lead-intro');
     void window.SkyOverview.load();
   }
   async function getToken() {
@@ -90,78 +73,27 @@
     return value.token;
   }
   function openRegistration(origin) {
-    if (alreadySubmitted()) { revealLanding(); if (dialog.open) dialog.close(); return; }
+    if (alreadySubmitted()) { open('done', 'lead-done-title'); return; }
     source = origin;
-    // Keep the same visible player mounted so registration does not interrupt it.
-    videoView.hidden = false;
-    formView.hidden = false;
-    returningView.hidden = true;
-    dialog.dataset.step = 'register';
-    dialog.setAttribute('aria-labelledby', 'lead-form-title');
-    dialog.setAttribute('aria-describedby', 'lead-form-intro');
     error.textContent = '';
     tokenPromise = getToken();
     tokenPromise.catch(() => {});
-    if (!dialog.open) dialog.showModal();
-    dialog.scrollTop = 0;
-    document.querySelector('#lead-form-title').scrollIntoView({ block: 'start' });
-    document.querySelector('#lead-form-title').focus({ preventScroll: true });
+    open('register', 'lead-form-title', 'lead-form-intro');
   }
   document.querySelectorAll('[data-open-overview], #play-video').forEach(control => control.addEventListener('click', event => {
-    event.preventDefault(); openVideo('landing:video');
+    event.preventDefault(); openVideo();
   }));
-  document.querySelectorAll('[data-open-registration]').forEach(control => control.addEventListener('click', () => openRegistration('landing:welcome-registration')));
-  function openReturning() {
-    if (alreadySubmitted()) { revealLanding(); if (dialog.open) dialog.close(); return; }
-    videoView.hidden = false;
-    formView.hidden = true;
-    returningView.hidden = false;
-    dialog.dataset.step = 'returning';
-    dialog.setAttribute('aria-labelledby', 'returning-form-title');
-    dialog.removeAttribute('aria-describedby');
-    document.querySelector('#returning-error').textContent = '';
-    tokenPromise = getToken(); tokenPromise.catch(() => {});
-    if (!dialog.open) dialog.showModal();
-    document.querySelector('#returning-form-title').scrollIntoView({ block: 'start' });
-    document.querySelector('#returning-form-title').focus({ preventScroll: true });
-  }
-  document.querySelectorAll('[data-open-returning]').forEach(control => control.addEventListener('click', openReturning));
-  document.querySelector('#returning-back-video').addEventListener('click', () => openVideo('landing:video'));
-  returningForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (!returningForm.reportValidity()) return;
-    const button = document.querySelector('#returning-submit');
-    const message = document.querySelector('#returning-error');
-    button.disabled = true; button.textContent = 'Checking your registration…'; message.textContent = '';
-    try {
-      const token = await (tokenPromise || getToken());
-      const data = new FormData(returningForm);
-      const response = await fetch(`${apiOrigin}/api/leads/returning`, { method: 'POST', credentials: apiCredentials,
-        headers: { 'content-type': 'application/json', 'x-sky-lead-token': token },
-        body: JSON.stringify({ name: data.get('name'), email: data.get('email') }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Please try again later.');
-      if (!result.recognized) { message.textContent = 'We could not match those details. Please check the name and email, or choose Register instead.'; return; }
-      submitted = true; remember(); returningForm.reset(); tokenPromise = null;
-      revealLanding(true);
-      document.querySelector('#registration-confirmation').textContent = 'Welcome back! We found your existing enquiry. No new registration was created.';
-      if (dialog.open) dialog.close();
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      document.querySelector('#main').focus({ preventScroll: true });
-    } catch (problem) { tokenPromise = null; message.textContent = problem.message || 'Please try again later.'; }
-    finally { button.disabled = false; button.textContent = 'Verify & continue →'; }
-  });
+  document.querySelectorAll('[data-open-registration]').forEach(control => control.addEventListener('click', () => openRegistration('landing:classes')));
   document.querySelectorAll('[data-open-lead]').forEach(control => control.addEventListener('click', event => {
-    if (alreadySubmitted()) return;
     event.preventDefault(); openRegistration('landing:cta');
   }));
   continueButton.addEventListener('click', () => openRegistration('landing:video-registration'));
-  document.querySelector('#lead-back-video').addEventListener('click', () => openVideo('landing:video'));
-  // Escape cannot dismiss registration. The backdrop has no dismissal handler.
-  dialog.addEventListener('cancel', event => {
-    event.preventDefault();
-    if (alreadySubmitted()) dialog.close();
-  });
+  // Nothing is locked: ×, Escape and a click beside the box all close it. What was typed stays until the page is left.
+  document.querySelectorAll('#lead-close, #lead-done-close').forEach(b => b.addEventListener('click', () => dialog.close()));
+  let pressedOutside = false;
+  const outside = e => { const b = dialog.getBoundingClientRect(); return e.target === dialog && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); };
+  dialog.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
+  dialog.addEventListener('click', e => { if (pressedOutside && outside(e)) dialog.close(); });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled || !form.reportValidity()) return;
@@ -183,10 +115,7 @@
       submitted = true;
       remember();
       form.reset(); requestId = newRequestId(); tokenPromise = null;
-      revealLanding(true);
-      if (dialog.open) dialog.close();
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      document.querySelector('#main').focus({ preventScroll: true });
+      open('done', 'lead-done-title');
     } catch (problem) {
       tokenPromise = null;
       error.textContent = problem.message || 'Please try again or message Sky Team on Facebook.';
@@ -195,18 +124,5 @@
       submit.disabled = false;
       submit.innerHTML = submitLabel;
     }
-  });
-  // The welcome screen is a browser flow, not authentication or a content-security boundary.
-  // Signed-in members (and the team) never see it: they stay signed in for 30 days (team: 7).
-  async function signedIn() {
-    if (apiOrigin) return false;                                    // GitHub Pages copy has no sessions
-    const check = path => fetch(path, { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok).catch(() => false);
-    const timeout = new Promise(resolve => setTimeout(() => resolve(false), 2500));
-    return Promise.race([Promise.all([check('/api/members/me'), check('/api/crm/me')]).then(([m, t]) => m || t), timeout]);
-  }
-  if (alreadySubmitted()) revealLanding();
-  else signedIn().then(yes => {
-    if (yes) { remember(); revealLanding(); }
-    else openVideo('landing:welcome');
   });
 })();

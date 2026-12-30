@@ -37,9 +37,10 @@ test('free classes: only the owner uploads, everybody can watch', async () => {
   assert.equal((await fetch(BASE + c.video)).status, 404);
 });
 
-test('free classes: visitors who have not registered can reach them from the first page and the pop-up', async () => {
+test('home page: open to everybody, classes come right after the first view, the form is a box that can be closed', async () => {
   const page = await (await fetch(BASE + '/')).text();
   const at = s => { assert.equal(page.split(s).length, 2, s); return page.indexOf(s); };
-  assert.ok(at('id="community-entry"') < at('id="free-classes"') && at('id="free-classes"') < at('id="landing-content"'));
-  assert.ok(at('id="lead-dialog"') < at('data-classes-first'));
+  assert.ok(!/<div id="landing-content"[^>]*(hidden|inert)/.test(page) && !page.includes('community-entry'));
+  assert.ok(at('class="hero astra-hero"') < at('id="classes"') && at('id="classes"') < at('id="overview"'));
+  assert.ok(at('id="lead-dialog"') < at('id="lead-close"'));
 });
