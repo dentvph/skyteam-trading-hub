@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/hub-light.css">
 <script src="/feed.js" defer></script>
 <script src="/crm.js" defer></script>
+<script src="/classes-admin.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
@@ -134,6 +135,13 @@
         <label>Webhook URL<input id="plans-url" readonly placeholder="Loading…"></label>
         <div class="toolbar" style="margin:0"><button class="btn" type="button" id="plans-copy">Copy</button><button class="btn ghost" type="button" id="plans-rotate">Make a new address</button></div>
         <div class="msg" id="plans-msg" role="alert"></div>
+      </div>
+      <div class="card live-settings" id="classes-admin" style="margin-top:18px">
+        <h3>🎬 Free 3-minute classes</h3>
+        <p class="dim">Public videos on the home page and in Member Hub → Trading lessons. Choose one or many MP4 files at once. The class number and title come from the file name, like <b>SkyTeam-ad-01-Anatomy-of-a-chart.mp4</b>. Choosing the same class again replaces it.</p>
+        <div id="classes-list"></div>
+        <div class="toolbar" style="margin:0"><label class="btn" id="classes-pick">Upload class videos<input type="file" id="classes-file" accept="video/mp4,.mp4" multiple hidden></label></div>
+        <div class="msg" id="classes-msg" role="alert"></div>
       </div>
     </section>
 

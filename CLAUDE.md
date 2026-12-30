@@ -42,6 +42,7 @@ Owner: Dennis (dennis@skyteamtradinghub.com). Managers: jong@ and support@. Time
 ## Secrets and privacy
 - **The repo is public.** Never commit links with passwords (the Zoom link), API keys, tokens or member data.
   Team-editable values (Zoom link, schedule note) live in the D1 `settings` table, set in CRM → Member Hub. Secrets go in GitHub/Cloudflare secrets.
+- **Free 3-minute classes** (CRM → Member Hub) are public videos in R2 under `classes/`, served by `/api/classes/<nn>.mp4`. Upload them there, never commit videos.
 - Members' journals are private: the CRM never shows them.
 - Exports and zips must not include `config.json`, `journal.json`, `member_access.csv` or `member_data/`.
 
