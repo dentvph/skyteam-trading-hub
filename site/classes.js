@@ -87,18 +87,6 @@
     else stage(box, list);
     box.hidden = false;
   }
-  document.querySelectorAll('[data-open-registration], [data-open-returning], [data-open-overview], [data-open-lead]').forEach(b =>
+  document.querySelectorAll('[data-open-registration], [data-open-overview], [data-open-lead], #play-video').forEach(b =>
     b.addEventListener('click', () => document.querySelectorAll('.class-card video').forEach(v => v.pause())));
-  // The welcome pop-up has no close button, so give visitors who haven't registered a way to the classes.
-  const first = document.querySelector('[data-classes-first]');
-  if (first) {
-    first.hidden = false;
-    first.addEventListener('click', () => {
-      document.querySelector('#lead-dialog').close();
-      const entry = document.querySelector('#community-entry');
-      const target = document.querySelector(entry.hidden ? '#classes' : '#free-classes');
-      target.scrollIntoView({ block: 'start', behavior: 'instant' });
-      target.querySelector('.class-card.front button, .class-card button')?.focus({ preventScroll: true });
-    });
-  }
 })();

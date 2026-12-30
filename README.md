@@ -4,7 +4,7 @@ The SkyTeam website, Member Hub and team CRM, running on Cloudflare Workers with
 
 | Page | What it does |
 | --- | --- |
-| `/` | Landing page, welcome video, registration popup, education, market brief |
+| `/` | Landing page (open, no sign-up wall), free classes, video and registration box, education, market brief |
 | `/market-watch` | Official U.S. economic release times (BLS) with plain-language explanations |
 | `/members` | Member sign-in (emailed one-time code), UID access request, lessons, pre-trade checklist, after-trade review, private journal |
 | `/crm` | Team workspace: contacts, member approvals, team access, **⭐ Premium Beta seats** (emailed one-time code) |
